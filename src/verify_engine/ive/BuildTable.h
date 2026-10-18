@@ -63,7 +63,6 @@ struct BSRGraph {
         int max_d = 0;
         {
             if (node_off_end != off_beg) {
-                cout << "err" << endl;
                 for (auto u = 0u; u < num_vertices; u++) {
                     node_off_end[u + 1] = static_cast<uint32_t>(
                             lower_bound(adj + off_beg[u], adj + off_beg[u + 1], u) - adj);
