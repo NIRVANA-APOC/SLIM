@@ -40,7 +40,7 @@ private:
 
     const LabeledGraph& data_graph_;
     std::vector<std::uint64_t> support_;
-    std::vector<std::uint8_t> support_fresh_;
+    std::vector<std::uint8_t> support_dirty_;
     std::vector<std::uint64_t> candidate_bits_;
     std::unique_ptr<IveEngine> engine_;
 };

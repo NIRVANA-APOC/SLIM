@@ -37,6 +37,8 @@ public:
 
     std::size_t num_edges() const { return num_edges_; }
 
+    std::uint64_t data_fingerprint() const { return data_fingerprint_; }
+
     std::size_t neighborhood_size_limit() const { return neighborhood_size_limit_; }
 
     const LabelEncoder& label_encoder() const { return label_encoder_; }
@@ -54,6 +56,7 @@ private:
     double tau_ = 0.0;
     double tau_scale_ = 1.0;
     std::size_t num_edges_ = 0;
+    std::uint64_t data_fingerprint_ = 0;
     std::size_t neighborhood_size_limit_ = 2048;
     LabelEncoder label_encoder_;
     SpectralSignatureStore signatures_;

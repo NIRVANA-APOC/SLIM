@@ -12,7 +12,7 @@
 namespace slim {
 namespace {
 
-std::uint32_t discretized_rank_value(double value, double tau) {
+std::uint32_t ell_of_value(double value, double tau) {
     if (!(tau > 0.0)) {
         return 0;
     }
@@ -124,8 +124,8 @@ DominanceIndex DominanceIndex::build(
                     continue;
                 }
                 RankPair pair;
-                pair.ell = discretized_rank_value(
-                    signatures.upper_tail(vertex, rank), tau);
+                pair.ell = ell_of_value(
+                    signatures.r_j(vertex, rank), tau);
                 pair.id = vertex;
                 rank_indexes[slot][entry_index].pairs.push_back(pair);
             }
@@ -151,9 +151,9 @@ void DominanceIndex::locate(std::uint32_t rank,
                             std::uint32_t ell,
                             RankLookup& out) const {
     out.rank = rank;
-    out.threshold = ell;
-    out.qualifying_lengths = 0;
-    out.count = 0;
+    out.ell_u = ell;
+    out.K_m = 0;
+    out.s_j = 0;
     out.lookup_steps = 0.0;
     out.ranges.clear();
     const std::uint32_t slot = rank_slot(rank);
@@ -173,7 +173,7 @@ void DominanceIndex::locate(std::uint32_t rank,
     for (auto it = first; it != entries.end(); ++it) {
         const std::vector<RankPair>& pairs = it->pairs;
         const std::size_t size = pairs.size();
-        ++out.qualifying_lengths;
+        ++out.K_m;
         out.lookup_steps += std::log2(static_cast<double>(size) + 1.0);
         if (size == 0) {
             continue;
@@ -193,7 +193,7 @@ void DominanceIndex::locate(std::uint32_t rank,
             range.pairs = pairs.data();
             range.count = static_cast<std::uint32_t>(low);
             out.ranges.push_back(range);
-            out.count += static_cast<std::uint32_t>(low);
+            out.s_j += static_cast<std::uint32_t>(low);
         }
     }
 }

@@ -103,7 +103,7 @@ AdaptiveSpectralFilter::AdaptiveSpectralFilter(const SlimIndex& index,
       data_graph_(data_graph),
       cost_model_(cost_model) {}
 
-std::uint32_t AdaptiveSpectralFilter::discretize(double value, double tau) const {
+std::uint32_t AdaptiveSpectralFilter::ell_of(double value, double tau) const {
     if (!(tau > 0.0) || !(value > 0.0)) {
         return 0;
     }
@@ -124,8 +124,11 @@ LocalSpectralSignature AdaptiveSpectralFilter::compute_query_signature(
     SpectralEigenSolver* solver) const {
     const int k = index_.k();
     const std::vector<VertexId>& hood = neighborhood.extract(u, k);
-    if (!index_.label_encoder().contains(query_graph.label(u))) {
-        return LocalSpectralSignature();
+    const LabelEncoder& encoder = index_.label_encoder();
+    for (const VertexId w : hood) {
+        if (!encoder.contains(query_graph.label(w))) {
+            return LocalSpectralSignature();
+        }
     }
     const std::size_t limit = index_.neighborhood_size_limit();
     if (limit > 0 && hood.size() > limit) {
@@ -166,7 +169,7 @@ void AdaptiveSpectralFilter::adaptive_spectral_filter(
     bypass_.clear();
     lookups_.clear();
     lookup_used_.clear();
-    rank_hits_.clear();
+    x_j_.clear();
 
     const std::size_t m_size = sigma_u.dimension();
     const Label query_label = query_graph.label(u);
@@ -217,14 +220,14 @@ void AdaptiveSpectralFilter::adaptive_spectral_filter(
             if (rank == 0 || rank > m) {
                 continue;
             }
-            const double r_query = sigma_u.upper_tail(rank);
+            const double r_query = sigma_u.r_j(rank);
             const double shifted = std::max(0.0, r_query - kDominanceEpsilon);
-            const std::uint32_t ell = discretize(shifted, tau);
+            const std::uint32_t ell = ell_of(shifted, tau);
             lookups_.emplace_back();
             dominance.locate(rank, m, ell, lookups_.back());
         }
         lookup_used_.assign(lookups_.size(), 0);
-        rank_hits_.assign(lookups_.size(), 0);
+        x_j_.assign(lookups_.size(), 0);
         std::size_t unused = lookups_.size();
 
         while (!C_.empty() && unused > 0) {
@@ -234,7 +237,7 @@ void AdaptiveSpectralFilter::adaptive_spectral_filter(
                     ? c
                     : std::min<std::size_t>(
                           static_cast<std::size_t>(cost_model_.k_s), c);
-            std::fill(rank_hits_.begin(), rank_hits_.end(), 0u);
+            std::fill(x_j_.begin(), x_j_.end(), 0u);
             const auto count_hits = [&](VertexId v) {
                 const std::size_t dim = signatures.dimension(v);
                 if (dim < m) {
@@ -248,9 +251,9 @@ void AdaptiveSpectralFilter::adaptive_spectral_filter(
                     const RankLookup& lookup = lookups_[idx];
                     const double r_value =
                         values[dim - static_cast<std::size_t>(lookup.rank)];
-                    const std::uint32_t ell_v = discretize(r_value, tau);
-                    if (ell_v >= lookup.threshold) {
-                        ++rank_hits_[idx];
+                    const std::uint32_t ell_v = ell_of(r_value, tau);
+                    if (ell_v >= lookup.ell_u) {
+                        ++x_j_[idx];
                     }
                 }
             };
@@ -281,12 +284,12 @@ void AdaptiveSpectralFilter::adaptive_spectral_filter(
                 }
                 const RankLookup& lookup = lookups_[idx];
                 const double q_hat =
-                    c_double * static_cast<double>(rank_hits_[idx]) /
+                    c_double * static_cast<double>(x_j_[idx]) /
                     static_cast<double>(k_s);
                 const double t_next =
                     cost_model_.T_idx(lookup.lookup_steps) +
                     cost_model_.T_int(c_double,
-                                      static_cast<double>(lookup.count)) +
+                                      static_cast<double>(lookup.s_j)) +
                     cost_model_.T_full_hat(q_hat, m);
                 if (t_next < best_next) {
                     best_next = t_next;
@@ -302,7 +305,7 @@ void AdaptiveSpectralFilter::adaptive_spectral_filter(
             hash_.build(C_);
             C_next_.clear();
             C_next_.reserve(
-                std::min(C_.size(), static_cast<std::size_t>(probed.count)));
+                std::min(C_.size(), static_cast<std::size_t>(probed.s_j)));
             for (const RankRange& range : probed.ranges) {
                 const RankPair* entries = range.pairs;
                 for (std::uint32_t i = 0; i < range.count; ++i) {

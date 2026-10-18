@@ -25,9 +25,9 @@ struct RankRange {
 
 struct RankLookup {
     std::uint32_t rank = 0;
-    std::uint32_t threshold = 0;
-    std::uint32_t qualifying_lengths = 0;
-    std::uint32_t count = 0;
+    std::uint32_t ell_u = 0;
+    std::uint32_t K_m = 0;
+    std::uint32_t s_j = 0;
     double lookup_steps = 0.0;
     std::vector<RankRange> ranges;
 };

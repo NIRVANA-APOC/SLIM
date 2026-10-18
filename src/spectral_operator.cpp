@@ -358,8 +358,8 @@ LocalSpectralSignature compute_local_spectral_signature(
         signature.eigenvalues.push_back(op.alpha() * op.phi_of_label(graph.label(v)));
         return signature;
     }
-    static thread_local SpectralEigenSolver fallback;
-    SpectralEigenSolver& workspace = solver != nullptr ? *solver : fallback;
+    static thread_local SpectralEigenSolver default_workspace;
+    SpectralEigenSolver& workspace = solver != nullptr ? *solver : default_workspace;
     const double* eigenvalues = workspace.compute(graph, op, neighborhood, hood);
     signature.eigenvalues.assign(eigenvalues, eigenvalues + n);
     return signature;

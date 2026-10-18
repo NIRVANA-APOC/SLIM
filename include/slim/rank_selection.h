@@ -13,7 +13,7 @@ class DataAdaptiveRankSelector {
 public:
     DataAdaptiveRankSelector(const SpectralSignatureStore& signatures,
                              double tau,
-                             double budget_entries);
+                             double B);
 
     std::uint32_t max_rank() const { return max_rank_; }
 
@@ -43,7 +43,7 @@ private:
 
     const SpectralSignatureStore& signatures_;
     double tau_ = 0.0;
-    double budget_entries_ = 0.0;
+    double B_ = 0.0;
     std::size_t num_vertices_ = 0;
     std::uint32_t max_rank_ = 0;
     std::vector<std::uint32_t> dimensions_;

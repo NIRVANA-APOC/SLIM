@@ -133,6 +133,7 @@ void SlimIndex::save(const std::string& path) const {
     writer.pod(tau_);
     writer.pod(tau_scale_);
     writer.pod(static_cast<std::uint64_t>(num_edges_));
+    writer.pod(data_fingerprint_);
     writer.pod(static_cast<std::uint64_t>(neighborhood_size_limit_));
     writer.container(label_encoder_.alphabet());
     writer.pod(static_cast<std::uint64_t>(signatures_.num_vertices()));
@@ -174,6 +175,7 @@ SlimIndex SlimIndex::load(const std::string& path) {
     index.tau_ = reader.pod<double>();
     index.tau_scale_ = reader.pod<double>();
     index.num_edges_ = static_cast<std::size_t>(reader.pod<std::uint64_t>());
+    index.data_fingerprint_ = reader.pod<std::uint64_t>();
     index.neighborhood_size_limit_ =
         static_cast<std::size_t>(reader.pod<std::uint64_t>());
 
@@ -366,6 +368,7 @@ SlimIndex SlimIndex::build(const LabeledGraph& graph, const SlimConfig& config) 
     index.tau_ = tau;
     index.tau_scale_ = config.tau_scale;
     index.num_edges_ = graph.num_edges();
+    index.data_fingerprint_ = graph_fingerprint(graph);
     index.neighborhood_size_limit_ = config.neighborhood_size_limit;
     index.label_encoder_ = std::move(encoder);
     index.signatures_ = std::move(signatures);

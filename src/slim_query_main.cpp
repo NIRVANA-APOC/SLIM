@@ -118,7 +118,8 @@ int main(int argc, char** argv) {
         const slim::LabeledGraph data_graph = slim::read_graph(options.data_path);
         const slim::SlimIndex index = slim::SlimIndex::load(options.index_path);
         if (index.num_vertices() != data_graph.num_vertices() ||
-            index.num_edges() != data_graph.num_edges()) {
+            index.num_edges() != data_graph.num_edges() ||
+            index.data_fingerprint() != slim::graph_fingerprint(data_graph)) {
             throw std::runtime_error("index does not match the data graph");
         }
         if (options.verbose) {

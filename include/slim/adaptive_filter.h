@@ -71,7 +71,7 @@ private:
                                   const LocalSpectralSignature& sigma_u,
                                   std::vector<VertexId>& C_u);
 
-    std::uint32_t discretize(double value, double tau) const;
+    std::uint32_t ell_of(double value, double tau) const;
 
     const SlimIndex& index_;
     const LabeledGraph& data_graph_;
@@ -79,7 +79,7 @@ private:
     std::uint64_t rng_state_ = 0x9E3779B97F4A7C15ull;
     std::vector<RankLookup> lookups_;
     std::vector<std::uint8_t> lookup_used_;
-    std::vector<std::uint32_t> rank_hits_;
+    std::vector<std::uint32_t> x_j_;
     std::vector<VertexId> C_;
     std::vector<VertexId> C_next_;
     std::vector<VertexId> bypass_;

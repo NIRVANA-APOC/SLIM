@@ -19,7 +19,7 @@ struct LocalSpectralSignature {
 
     double lambda_max() const { return eigenvalues.empty() ? 0.0 : eigenvalues.back(); }
 
-    double upper_tail(std::uint32_t j) const {
+    double r_j(std::uint32_t j) const {
         return eigenvalues[eigenvalues.size() - static_cast<std::size_t>(j)];
     }
 
@@ -40,7 +40,7 @@ public:
         return static_cast<std::size_t>(offsets_[v + 1] - offsets_[v]);
     }
 
-    double upper_tail(VertexId v, std::uint32_t j) const {
+    double r_j(VertexId v, std::uint32_t j) const {
         return values_[offsets_[v + 1] - static_cast<std::uint32_t>(j)];
     }
 
@@ -55,7 +55,7 @@ public:
             return false;
         }
         for (std::uint32_t j = 1; j <= m; ++j) {
-            if (query.upper_tail(j) > upper_tail(v, j) + kDominanceEpsilon) {
+            if (query.r_j(j) > r_j(v, j) + kDominanceEpsilon) {
                 return false;
             }
         }

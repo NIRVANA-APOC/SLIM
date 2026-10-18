@@ -36,4 +36,6 @@ private:
 
 LabeledGraph read_graph(const std::string& path);
 
+std::uint64_t graph_fingerprint(const LabeledGraph& graph);
+
 }

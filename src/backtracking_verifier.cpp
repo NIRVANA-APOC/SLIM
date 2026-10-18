@@ -42,12 +42,12 @@ void BacktrackingVerification::refine(const LabeledGraph& query_graph,
     if (candidate_bits_.size() < words) {
         candidate_bits_.resize(words);
     }
-    if (support_fresh_.size() < query_size) {
-        support_fresh_.resize(query_size);
+    if (support_dirty_.size() < query_size) {
+        support_dirty_.resize(query_size);
     }
     std::uint64_t* const support = support_.data();
     std::uint64_t* const candidate_bits = candidate_bits_.data();
-    std::fill(support_fresh_.begin(), support_fresh_.begin() + query_size,
+    std::fill(support_dirty_.begin(), support_dirty_.begin() + query_size,
               std::uint8_t{1});
 
     auto rebuild = [&](VertexId u) {
@@ -61,7 +61,7 @@ void BacktrackingVerification::refine(const LabeledGraph& query_graph,
                 row[x >> 6] |= (std::uint64_t{1} << (x & 63));
             }
         }
-        support_fresh_[u] = 0;
+        support_dirty_[u] = 0;
     };
 
     for (int round = 0; round < kMaxRefineRounds; ++round) {
@@ -74,7 +74,7 @@ void BacktrackingVerification::refine(const LabeledGraph& query_graph,
                 continue;
             }
             for (std::size_t i = 0; i < neighbor_count; ++i) {
-                if (support_fresh_[query_neighbors[i]] != 0) {
+                if (support_dirty_[query_neighbors[i]] != 0) {
                     rebuild(query_neighbors[i]);
                 }
             }
@@ -109,7 +109,7 @@ void BacktrackingVerification::refine(const LabeledGraph& query_graph,
             }
             if (write != before) {
                 current.resize(write);
-                support_fresh_[u] = 1;
+                support_dirty_[u] = 1;
                 changed = true;
                 if (current.empty()) {
                     return;

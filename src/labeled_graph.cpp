@@ -93,6 +93,29 @@ std::size_t LabeledGraph::degree(VertexId v) const {
     return static_cast<std::size_t>(offsets_[v + 1] - offsets_[v]);
 }
 
+std::uint64_t graph_fingerprint(const LabeledGraph& graph) {
+    std::uint64_t hash = 1469598103934665603ull;
+    auto mix = [&hash](std::uint64_t value) {
+        for (std::size_t i = 0; i < 8; ++i) {
+            hash ^= (value >> (8 * i)) & 0xFFu;
+            hash *= 1099511628211ull;
+        }
+    };
+    mix(static_cast<std::uint64_t>(graph.num_vertices()));
+    mix(static_cast<std::uint64_t>(graph.num_edges()));
+    for (std::size_t i = 0; i < graph.num_vertices(); ++i) {
+        const VertexId vertex = static_cast<VertexId>(i);
+        std::size_t degree = 0;
+        const VertexId* neighbors = graph.neighbors(vertex, degree);
+        mix(static_cast<std::uint64_t>(graph.label(vertex)));
+        mix(static_cast<std::uint64_t>(degree));
+        for (std::size_t k = 0; k < degree; ++k) {
+            mix(static_cast<std::uint64_t>(neighbors[k]));
+        }
+    }
+    return hash;
+}
+
 Label LabeledGraph::label(VertexId v) const {
     if (v >= num_vertices_) {
         throw std::runtime_error("vertex id out of range: " + std::to_string(v));

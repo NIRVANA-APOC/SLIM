@@ -13,7 +13,7 @@ namespace {
 
 constexpr double kNormalizationEps = 1e-12;
 
-std::uint32_t discretized_rank_value(double value, double tau) {
+std::uint32_t ell_of_value(double value, double tau) {
     if (!(tau > 0.0)) {
         return 0;
     }
@@ -51,10 +51,10 @@ bool joint_equal(const JointCell& a, const JointCell& b) {
 
 DataAdaptiveRankSelector::DataAdaptiveRankSelector(const SpectralSignatureStore& signatures,
                                                    double tau,
-                                                   double budget_entries)
+                                                   double B)
     : signatures_(signatures),
       tau_(tau),
-      budget_entries_(budget_entries),
+      B_(B),
       num_vertices_(signatures.num_vertices()) {
     dimensions_.resize(num_vertices_);
     for (std::size_t i = 0; i < num_vertices_; ++i) {
@@ -117,7 +117,7 @@ std::uint32_t DataAdaptiveRankSelector::stratum_of_dimension(
 
 std::uint32_t DataAdaptiveRankSelector::ell_of(VertexId vertex,
                                                std::uint32_t rank) const {
-    return discretized_rank_value(signatures_.upper_tail(vertex, rank), tau_);
+    return ell_of_value(signatures_.r_j(vertex, rank), tau_);
 }
 
 double DataAdaptiveRankSelector::conditional_entropy(std::uint32_t rank,
@@ -300,7 +300,7 @@ std::vector<std::uint32_t> DataAdaptiveRankSelector::select_ranks() const {
             }
             const double projected =
                 static_cast<double>(space) + static_cast<double>(c_[rank]);
-            if (!(projected <= budget_entries_)) {
+            if (!(projected <= B_)) {
                 continue;
             }
             const double delta = Delta(rank, selected);
