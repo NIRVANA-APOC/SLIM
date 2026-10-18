@@ -1,6 +1,8 @@
 #include <slim/backtracking_verifier.h>
 
 #include "verify_engine/ive_engine.h"
+#include "verify_engine/veq_engine.h"
+#include "verify_engine/lftj_engine.h"
 
 #include <algorithm>
 #include <chrono>
@@ -22,8 +24,21 @@ std::uint64_t micros_between(Clock::time_point start, Clock::time_point end) {
 
 }
 
-BacktrackingVerification::BacktrackingVerification(const LabeledGraph& data_graph)
-    : data_graph_(data_graph), engine_(new IveEngine(data_graph)) {}
+BacktrackingVerification::BacktrackingVerification(
+    const LabeledGraph& data_graph, VerifierBackend backend)
+    : data_graph_(data_graph) {
+    switch (backend) {
+        case VerifierBackend::Ive:
+            engine_.reset(new IveEngine(data_graph));
+            break;
+        case VerifierBackend::Lftj:
+            engine_.reset(new LftjEngine(data_graph));
+            break;
+        case VerifierBackend::Veq:
+            engine_.reset(new VeqEngine(data_graph));
+            break;
+    }
+}
 
 BacktrackingVerification::~BacktrackingVerification() = default;
 
@@ -152,7 +167,7 @@ BacktrackingVerification::Result BacktrackingVerification::verify(
     }
     result.C_after_propagation = candidate_total;
 
-    const IveEngine::Result engine_result = engine_->verify(query_graph, C, limit);
+    const EnumerationEngine::Result engine_result = engine_->verify(query_graph, C, limit);
     result.count = engine_result.count;
     result.early_stopped = engine_result.early_stopped;
     result.adjacency_us = engine_result.adjacency_us;

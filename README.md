@@ -55,9 +55,10 @@ done
 ```
 
 By default each query prints its number of matches. `-l/--limit <n>` caps the
-number of matches per query, `--metrics` prints one CSV row per query, and
-`--output-csv <file>` writes the CSV to a file. `--query-list <file>` runs all
-queries listed in a file (one path per line) in a single process.
+number of matches per query, `--verifier <ive|lftj|veq>` selects the exact
+enumeration backend (default `ive`), `--metrics` prints one CSV row per query,
+and `--output-csv <file>` writes the CSV to a file. `--query-list <file>` runs
+all queries listed in a file (one path per line) in a single process.
 
 ## Parameters
 
@@ -67,9 +68,13 @@ neighborhood-size limit of 2048.
 
 - `slim_index`: `-a/--alpha`, `-k/--k`, `--tau-scale`, `--budget-ratio`,
   `--neighborhood-size-limit`.
-- `slim_query`: `-l/--limit`, `--query-list`, `--metrics`, `--output-csv`.
+- `slim_query`: `-l/--limit`, `--verifier`, `--query-list`, `--metrics`,
+  `--output-csv`.
 
-alpha, k, and tau are recorded in the index and used unchanged at query time.
+`veq` accepts only connected query graphs without isolated vertices, up to 257
+query vertices and query degree below 100; `ive` and `lftj` accept any query
+shape. alpha, k, and tau are recorded in the index and used unchanged at query
+time.
 
 ## Implementation
 
@@ -80,7 +85,7 @@ alpha, k, and tau are recorded in the index and used unchanged at query time.
 | Rank selection (c_j, H, D_j, NMI_ij, Delta, Space) with budgeted greedy | `include/slim/rank_selection.h`, `src/rank_selection.cpp` |
 | Per-rank dominance index I_j and lookup R_j(u) | `include/slim/dominance_index.h`, `src/dominance_index.cpp` |
 | Algorithm 1 AdaptiveSpectralFilter | `include/slim/adaptive_filter.h`, `src/adaptive_filter.cpp` |
-| Structural refinement and exact enumeration | `src/backtracking_verifier.cpp`, `src/verify_engine/` |
+| Structural refinement and exact enumeration (IVE, LFTJ, VEQ) | `src/backtracking_verifier.cpp`, `src/verify_engine/` |
 
 Input graphs and the index file are handled by `src/graph_io.cpp` and
 `src/index.cpp`; the two binaries are built from `src/slim_index_main.cpp` and

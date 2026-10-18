@@ -18,6 +18,7 @@ struct Options {
     std::string query_list_path;
     std::string output_csv_path;
     std::size_t limit = 0;
+    slim::VerifierBackend backend = slim::VerifierBackend::Ive;
     bool metrics = false;
     bool verbose = false;
 };
@@ -29,6 +30,7 @@ void print_usage(const char* program) {
               << "  -q, --query <file>          single query graph\n"
               << "  --query-list <file>         file with one query path per line\n"
               << "  -l, --limit <value>         stop after this many matches, 0 = all (default 0)\n"
+              << "  --verifier <ive|lftj|veq>   exact enumeration backend (default ive)\n"
               << "  --metrics                   print metrics CSV to stdout\n"
               << "  --output-csv <file>         write metrics CSV to a file\n"
               << "  -v, --verbose               print loader details\n"
@@ -58,6 +60,17 @@ Options parse_options(int argc, char** argv) {
             options.query_list_path = next(argument.c_str());
         } else if (argument == "-l" || argument == "--limit") {
             options.limit = static_cast<std::size_t>(std::stoull(next(argument.c_str())));
+        } else if (argument == "--verifier") {
+            const std::string value = next(argument.c_str());
+            if (value == "ive") {
+                options.backend = slim::VerifierBackend::Ive;
+            } else if (value == "lftj") {
+                options.backend = slim::VerifierBackend::Lftj;
+            } else if (value == "veq") {
+                options.backend = slim::VerifierBackend::Veq;
+            } else {
+                throw std::runtime_error("invalid --verifier value: " + value);
+            }
         } else if (argument == "--metrics") {
             options.metrics = true;
         } else if (argument == "--output-csv") {
@@ -145,7 +158,7 @@ int main(int argc, char** argv) {
         if (options.metrics) {
             std::cout << kCsvHeader << '\n';
         }
-        slim::SlimMatcher matcher(index, data_graph);
+        slim::SlimMatcher matcher(index, data_graph, options.backend);
         for (const std::string& query_path : queries) {
             const slim::LabeledGraph query_graph = slim::read_graph(query_path);
             const slim::QueryStats stats = matcher.match(query_graph, options.limit);

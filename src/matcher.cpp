@@ -16,11 +16,12 @@ std::uint64_t micros_since(std::chrono::steady_clock::time_point start,
 
 }
 
-SlimMatcher::SlimMatcher(const SlimIndex& index, const LabeledGraph& data_graph)
+SlimMatcher::SlimMatcher(const SlimIndex& index, const LabeledGraph& data_graph,
+                         VerifierBackend backend)
     : index_(index),
       data_graph_(data_graph),
       filter_(index, data_graph),
-      verifier_(data_graph) {}
+      verifier_(data_graph, backend) {}
 
 QueryStats SlimMatcher::match(const LabeledGraph& query_graph, std::size_t limit) {
     QueryStats stats;

@@ -28,7 +28,8 @@ struct QueryStats {
 
 class SlimMatcher {
 public:
-    SlimMatcher(const SlimIndex& index, const LabeledGraph& data_graph);
+    SlimMatcher(const SlimIndex& index, const LabeledGraph& data_graph,
+                VerifierBackend backend = VerifierBackend::Ive);
 
     QueryStats match(const LabeledGraph& query_graph, std::size_t limit);
 

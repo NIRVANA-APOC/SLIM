@@ -1,5 +1,6 @@
 #pragma once
 
+#include <slim/backtracking_verifier.h>
 #include <slim/labeled_graph.h>
 #include <slim/types.h>
 
@@ -18,24 +19,17 @@
 
 namespace slim {
 
-class IveEngine {
+class IveEngine : public EnumerationEngine {
 public:
-    struct Result {
-        std::size_t count = 0;
-        bool early_stopped = false;
-        std::uint64_t adjacency_us = 0;
-        std::uint64_t enumeration_us = 0;
-    };
-
     explicit IveEngine(const LabeledGraph& data_graph);
-    ~IveEngine();
+    ~IveEngine() override;
 
     IveEngine(const IveEngine&) = delete;
     IveEngine& operator=(const IveEngine&) = delete;
 
     Result verify(const LabeledGraph& query_graph,
                   std::vector<std::vector<VertexId>>& candidates,
-                  std::size_t limit);
+                  std::size_t limit) override;
 
 private:
     struct Impl {
@@ -93,7 +87,7 @@ inline IveEngine::~IveEngine() {
     }
 }
 
-inline IveEngine::Result IveEngine::verify(
+inline EnumerationEngine::Result IveEngine::verify(
     const LabeledGraph& query_graph,
     std::vector<std::vector<VertexId>>& candidates,
     std::size_t limit) {
