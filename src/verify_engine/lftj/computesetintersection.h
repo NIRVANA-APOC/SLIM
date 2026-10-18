@@ -1,16 +1,44 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_COMPUTESETINTERSECTION_H
 #define SLIM_VERIFY_ENGINE_LFTJ_COMPUTESETINTERSECTION_H
 
+// Vendored from the SubgraphMatching repository (MIT License, Copyright (c)
+// 2021 Rapids @ HKUST), https://github.com/RapidsAtHKUST/SubgraphMatching.
+// Source: utility/computesetintersection.{h,cpp} (sha256 in README.md). See
+// README.md for the per-file provenance and the full list of SLIM-side changes.
+//
+// The set intersection LFTJ runs at every inner step, i.e. the intersection of
+// two ascending candidate-index lists (SIGMOD 2020 paper, Section 3.3).
+// Upstream selects the implementation through the HYBRID / SI macros of
+// configuration/config.h; the vendored copy hardcodes the upstream defaults
+// (HYBRID == 0, SI == 0: galloping vs. AVX2 merge-based, one function each) so
+// that no macro of the engine leaks into SLIM's translation unit.
+//
+// SLIM integration (see README.md):
+//   * the SI == 1 (AVX512) and SI == 2 (scalar) variants and the count-only
+//     overloads are not vendored -- LFTJ calls only the AVX2 pair;
+//   * the two `-Wsign-compare` comparisons and the signed left shift that UBSan
+//     reports are written explicitly, so the Debug/ASan builds of SLIM stay
+//     warning- and report-free; the arithmetic is unchanged;
+//   * the bodies are upstream's.
+
 #include <immintrin.h>
 #include <x86intrin.h>
 
 #include "graph.h"
 
 namespace slim_lftj {
+// The AVX2 kernels below load full 8-element vectors: an input array must have
+// up to 7 elements of readable slack past its logical end. Upstream allocates
+// exactly sized buffers and gets away with it only because malloc rounds up;
+// ASan caught the read past the end of an edge table on dblp. build_table.h and
+// evaluate_query.h therefore allocate every array the intersection can read
+// with this much slack.
 constexpr ui kAvx2Slack = 8;
 
 class ComputeSetIntersection {
 public:
+    // Intersection of two ascending, duplicate-free arrays. `cn` must have room
+    // for min(l_count, r_count) elements; `cn_count` comes back as the size.
     static void ComputeCandidates(const VertexID* larray, ui l_count, const VertexID* rarray,
                                   ui r_count, VertexID* cn, ui& cn_count) {
         if (l_count / 50 > r_count || r_count / 50 > l_count) {
@@ -106,6 +134,7 @@ private:
                     __m256i mask = _mm256_cmpeq_epi32(u_elements, v_elements);
                     auto real_mask = _mm256_movemask_epi8(mask);
                     if (real_mask != 0) {
+                        // at most 1 element
                         *cur_back_ptr = larray[li];
                         cur_back_ptr += 1;
                     }
@@ -188,6 +217,7 @@ private:
                     }
                 }
                 if (larray[li] == rarray[ri]) {
+                    // write back
                     cn[cn_count++] = larray[li];
 
                     ++li;
@@ -216,11 +246,13 @@ private:
             }
         }
 
+        // linear search fallback, be careful with operator>> and operation+ priority
         __m256i pivot_element = _mm256_set1_epi32(val);
         for (; offset_beg + 7 < offset_end; offset_beg += 8) {
             __m256i elements = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(array + offset_beg));
             __m256i cmp_res = _mm256_cmpgt_epi32(pivot_element, elements);
             int mask = _mm256_movemask_epi8(cmp_res);
+            // SLIM integration: -1 instead of 0xffffffff (same bits).
                 if (mask != -1) {
                 return offset_beg + (_popcnt32(mask) >> 2);
             }
@@ -243,11 +275,13 @@ private:
             return offset_end;
         }
 
+        // linear search
         __m256i pivot_element = _mm256_set1_epi32(val);
         if (offset_end - offset_beg >= 8) {
             __m256i elements = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(array + offset_beg));
             __m256i cmp_res = _mm256_cmpgt_epi32(pivot_element, elements);
             int mask = _mm256_movemask_epi8(cmp_res);
+            // SLIM integration: -1 instead of 0xffffffff (same bits).
                 if (mask != -1) { return offset_beg + (_popcnt32(mask) >> 2); }
         } else {
             auto left_size = offset_end - offset_beg;
@@ -259,6 +293,7 @@ private:
             if (mask != cmp_mask) { return offset_beg + (_popcnt32(mask) >> 2); }
         }
 
+        // galloping, should add pre-fetch later
         auto jump_idx = 8u;
         while (true) {
             auto peek_idx = offset_beg + jump_idx;
@@ -274,6 +309,6 @@ private:
         }
 }
 };
-}
+}  // namespace slim_lftj
 
-#endif
+#endif  // SLIM_VERIFY_ENGINE_LFTJ_COMPUTESETINTERSECTION_H

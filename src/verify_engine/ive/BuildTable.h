@@ -1,4 +1,18 @@
+// Vendored from IVE (ICDE 2024) — "IVE: Accelerating Enumeration-based Subgraph
+// Matching via Exploring Isolated Vertices", source tree gpm/external/IVE.
+// The upstream project ships no LICENSE file, so this copy is for local
+// research use only. Original comments are kept; SLIM-side changes are marked
+// "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * the per-data-graph-sized scratch arrays (flag / updated_flag /
+//     temp_edges) are reused across queries instead of being allocated per query;
+//   * added freeEdgeMatrix() / freeBsrGraph() so the online stage can release
+//     the per-query tables (upstream leaks them: one query per process);
+//   * bsr_graph_ entries are null-initialised before allocation so the release
+//     path can walk them.
 #pragma once
+// SLIM integration: upstream relies on main.cpp for these.
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
@@ -71,6 +85,8 @@ struct BSRGraph {
                 memcpy(bsrs[i].base_, tmp_base, static_cast<size_t>(tmp_size) * sizeof(int));
                 memcpy(bsrs[i].states_, tmp_state, static_cast<size_t>(tmp_size) * sizeof(int));
             }
+            // SLIM integration: upstream leaks these two scratch blocks per
+            // load() call, i.e. per query in a long-lived process.
             delete[] tmp_base;
             delete[] tmp_state;
         }
@@ -80,6 +96,9 @@ struct BSRGraph {
 
 BSRGraph*** bsr_graph_;
 
+// SLIM integration: scratch reused across queries. The buffers are raw arrays
+// so the per-query cost does not include re-initialising 2|E| entries (US-
+// Patents: 132 MB) — only the pages actually written are touched.
 static ui* ive_scratch_flag = nullptr;
 static ui* ive_scratch_updated_flag = nullptr;
 static ui* ive_scratch_temp_edges = nullptr;
@@ -102,6 +121,8 @@ static void ive_reserve_scratch(ui vertices_count, size_t edges2) {
     }
 }
 
+// SLIM integration: release the per-query edge matrices (the Edges destructor
+// frees offset_/edge_).
 void freeEdgeMatrix(Edges ***edge_matrix, ui query_vertices_num) {
     if (edge_matrix == nullptr) return;
     for (ui i = 0; i < query_vertices_num; ++i) {
@@ -112,6 +133,9 @@ void freeEdgeMatrix(Edges ***edge_matrix, ui query_vertices_num) {
     }
 }
 
+// SLIM integration: release the BSR graphs; only element [0] of each array is
+// populated by buildTables, and BSRSet's raw buffers are not owned by any
+// destructor.
 void freeBsrGraph(BSRGraph ***&bsr_graph, ui query_vertices_num) {
     if (bsr_graph == nullptr) return;
     for (ui i = 0; i < query_vertices_num; ++i) {
@@ -140,6 +164,8 @@ void buildTables(const Graph *data_graph, const Graph *query_graph, ui **candida
     ive_reserve_scratch(data_vertices_count, static_cast<size_t>(data_graph->getEdgesCount()) * 2);
     ui* flag = ive_scratch_flag;
     ui* updated_flag = ive_scratch_updated_flag;
+    // The loop below clears every flag it sets, so the buffer only needs the
+    // zero fill that ive_reserve_scratch() does when it allocates it.
 
     for (ui i = 0; i < query_vertices_num; ++i) {
         for (ui j = 0; j < query_vertices_num; ++j)
@@ -267,7 +293,7 @@ void buildTables(const Graph *data_graph, const Graph *query_graph, ui **candida
     for (ui i = 0; i < query_vertices_num; ++i) {
         bsr_graph_[i] = new BSRGraph*[query_vertices_num];
         for (ui j = 0; j < query_vertices_num; ++j) {
-            bsr_graph_[i][j] = nullptr;
+            bsr_graph_[i][j] = nullptr;  // SLIM integration: for the release path
             if (reverse_index[i] > reverse_index[j]) continue;
 
             bsr_graph_[i][j] = new BSRGraph[query_vertices_num];

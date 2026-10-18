@@ -1,9 +1,18 @@
+// Vendored from IVE (ICDE 2024) — MDE matching order. Source tree
+// gpm/external/IVE. No LICENSE file upstream: local research use only.
+// SLIM integration changes: dropped the debug printf; MDE() also handles
+// disconnected query graphs (upstream only ever saw connected ones) and reports
+// which order positions start a new connected component.
 #pragma once
+// SLIM integration: upstream relies on main.cpp for these.
 #include <cassert>
 #include <vector>
 #include "graph.h"
 #include <vector>
 
+// SLIM integration: `component_root[v]` is set for the first vertex of every
+// connected component of the query graph. explore() starts such a vertex from
+// its full candidate set instead of from an ancestor's edge intersection.
 void MDE(const Graph *data_graph, const Graph *query_graph, ui *&order, ui *candidates_count,
          bool *component_root) {
     bool is_isolated[260];
@@ -63,6 +72,11 @@ void MDE(const Graph *data_graph, const Graph *query_graph, ui *&order, ui *cand
                 scoreA = ScoreB;
             }
         }
+        // SLIM integration: the current component is exhausted but vertices are
+        // still unvisited — start the next connected component. Same rule as the
+        // root above (highest degree, then fewest candidates), which also keeps
+        // degree-0 vertices out of the trunk prefix: they are isolated and the
+        // order has to leave them in the isolated suffix.
         if (best == -1) {
             for (int i = 0; i < query_vertex_number; ++i) if (!used[i]) {
                 if (best == -1 ||
@@ -74,7 +88,7 @@ void MDE(const Graph *data_graph, const Graph *query_graph, ui *&order, ui *cand
             }
             if (query_graph->getVertexDegree(best) > 0) {
                 component_root[best] = true;
-                scoreA = -1;
+                scoreA = -1;  // a component root is never an isolated vertex
             }
         }
         if (best != -1 && scoreA == 0)

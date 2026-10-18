@@ -1,7 +1,19 @@
+// Vendored from VEQ (source tree gpm/external/VEQ; the official repository
+// github.com/SNUCSE-CTA/VEQ publishes prebuilt binaries only). The upstream
+// project ships no LICENSE file, so this copy is for local research use only.
+// Original comments are kept; SLIM-side changes are marked "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * replaced the GMP include with the fixed-width counter shim slim_count.h;
+//   * gave Array (the cell-signature key) value semantics, so cellToID owns its
+//     keys and GetCell no longer leaks one signature per new cell.
+
 #ifndef VEQ_STRUCTURE_H
 #define VEQ_STRUCTURE_H
 
 #include "util.h"
+// SLIM integration: dropped the GMP dependency (upstream includes <gmp.h>
+// here and keeps its match counters in mpq_t / mpz_t). See slim_count.h.
 #include "slim_count.h"
 
 namespace VEQ {
@@ -15,6 +27,11 @@ class Array {
  public:
   int* b;
   int size;
+  // SLIM integration: give the class value semantics. Upstream relies on the
+  // implicit shallow copy and never frees `b`, so every cell signature leaks:
+  // GetCell allocates one per newly discovered cell and cellToID stores a copy as
+  // the map key. With the copy members below the map owns independent keys and the
+  // temporary in GetCell can be deleted.
   Array() : b(nullptr), size(0) {}
   Array(const Array& other) : b(new int[other.size]), size(other.size) {
     for (int i = 0; i < size; ++i) b[i] = other.b[i];
@@ -62,6 +79,7 @@ struct Stack {
   int addressSize;
   int addressPos;
   int vertex;
+  // for failing set
   uint64_t* failingSet;
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
   uint64_t* buffer;
@@ -179,5 +197,5 @@ struct Queue {
 
   int set_minPosition(int minPosition) { return this->minPosition = minPosition; }
 };
-}
-#endif
+}  // namespace VEQ
+#endif  // VEQ_STRUCTURE_H

@@ -1,3 +1,15 @@
+// Vendored from VEQ (source tree gpm/external/VEQ; the official repository
+// github.com/SNUCSE-CTA/VEQ publishes prebuilt binaries only). The upstream
+// project ships no LICENSE file, so this copy is for local research use only.
+// Original comments are kept; SLIM-side changes are marked "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * replaced the GMP include with the fixed-width counter shim slim_count.h;
+//   * SetQueryGraphResource() now clears cellPos/cellList for every query, not
+//     only under MULTIPLE_QUERIES (SLIM reuses one engine for many queries);
+//   * Deallocate() additionally frees the per-(neighbour, candidate) adjacency
+//     buffers of ConstructAdjacencyList, which upstream leaks on every query.
+
 #ifndef VEQ_MEMORY_H
 #define VEQ_MEMORY_H
 
@@ -5,6 +17,8 @@
 
 #include "structure.h"
 #include <limits>
+// SLIM integration: dropped the GMP dependency (upstream includes <gmp.h>
+// here and keeps its match counters in mpq_t / mpz_t). See slim_count.h.
 #include "slim_count.h"
 
 using namespace std;
@@ -28,6 +42,7 @@ Stack* currE;
 
 Queue queueFllExt;
 
+// Variables for maximal matching
 int nodeIndex = 0;
 int dist[MAX_NUM_VERTEX + 1];
 int* uCand;
@@ -38,23 +53,29 @@ number_type leafCandSize = 0;
 int leafCandIndex = 0;
 vector<int> leafCand;
 pair<int, int>* leafCandInfo;
-int** sumNECCand;
-int* nSumNECCand;
-int* vCandIndex;
+int** sumNECCand;  // added for the optimization of performing all MM first
+int* nSumNECCand;  // added for the optimization of performing all MM first
+int* vCandIndex;   // length: maxNumDataVertex. its each entry stores the number
+                   // of query nodes contain the corresponding candidate.
 int posSumNECCand;
-vector<pair<int, int>>* vCandInfo;
-pair<int, int>* uCandInfo;
-int* flagSumNECCand;
+vector<pair<int, int>>* vCandInfo;  // a combination of v_cands and v_cands_pos
+pair<int, int>* uCandInfo;          // two-d array:
+// [i,j] means the j-th candidate pair of the i-th nec node(in the nec-node
+// categorized by label) each candidate pair stores a candidate and the position
+// of "the i-th nec node" in this candidate's u_cand set.
+int* flagSumNECCand;  // indicate whether or not a candidate has been added into
+                      // the candidate already.
 
 int* arrayToClean;
 int toCleanIndex = 0;
-char* isVisited;
-int* candToPos;
+char* isVisited;  // data count
+int* candToPos;   // data count
 
 int uSequence[MAX_NUM_VERTEX];
 int uSequenceSize = 0;
 int orderDAG[MAX_NUM_VERTEX];
 
+// Main result variables
 int nCandidate = 0;
 mpq_t nMatch, nCurrMatch, nRemainingMatch;
 mpq_t mpqOne, mpqTmp, mpqZero;
@@ -147,6 +168,16 @@ inline void Deallocate(Graph& query) {
   delete[] query.isProblemLeaf;
 #endif
 #ifdef N_OPTIMIZATION
+  // SLIM integration: upstream only frees the per-neighbour pointer arrays and
+  // leaks the per-(neighbour, candidate) buffers that ConstructAdjacencyList
+  // allocates with `new int[currSize]`. SLIM answers many queries with one engine
+  // in one process, so they are freed here by replaying the same
+  // (vertex, neighbour position) walk the build used: the buffer of candidate
+  // position vPos in C(u) lives in candSpace[un].adjacent[uPos][vPos], with
+  // uPos = index of u in un's neighbour list. capacity[uPos][vPos] is the build's
+  // allocation flag (0 when the candidate has no neighbours at all). This pass runs
+  // before the per-vertex teardown below, while every vertex's capacity/adjacent
+  // arrays are still alive.
   for (int u = 0; u < nQueryVertex; ++u) {
     for (int k = 0; k < DAG_ngb_query_size[u]; ++k) {
       const int un = DAG_ngb_query[u][k];
@@ -197,6 +228,7 @@ inline void Deallocate(Graph& query) {
     if (useFailingSet) delete[] ancestors[i];
   }
 
+  // For BuildDAG
   for (int i = 0; i < nQueryVertex; i++) {
 #ifdef NEIGHBOR_LABEL_FREQUENCY
     delete[] NLFArray[i];
@@ -208,6 +240,7 @@ inline void Deallocate(Graph& query) {
     delete[] DAG_ngb_query[i];
   }
 
+  // For ConstructAdjacencyList
   for (int u = 0; u < nQueryVertex; ++u) {
     CandidateSpace& currSet = candSpace[u];
     delete[] currSet.candidates;
@@ -215,15 +248,15 @@ inline void Deallocate(Graph& query) {
     for (int k = 0; k < query.maxDegree; ++k) {
       delete[] currSet.nAdjacent[k];
       delete[] currSet.adjacent[k];
-#ifdef N_OPTIMIZATION
+#ifdef N_OPTIMIZATION  //[if]
       delete[] currSet.capacity[k];
 #endif
     }
-#ifdef N_OPTIMIZATION
+#ifdef N_OPTIMIZATION  //[if]
     delete[] currSet.capacity;
-#else
+#else   //[else]
     delete[] currSet.nParentCand;
-#endif
+#endif  //[end]
 
     delete[] currSet.nAdjacent;
     delete[] currSet.adjacent;
@@ -252,15 +285,15 @@ inline void AllocateForQueryGraph(Graph& query) {
   FAILING_SET_SIZE = (nQueryVertex + 63) >> 6;
 
   leafCandSize = nQueryVertex * maxNumDataVertex;
-  leafCand.resize(leafCandSize);
+  leafCand.resize(leafCandSize);  // tight upper bound
   leafCandInfo = new pair<int, int>[(nUniqueLabel + 1) * nQueryVertex];
   necMapping = new int[nQueryVertex + 1];
-  uCand = new int[nQueryVertex * maxNumCandidate];
+  uCand = new int[nQueryVertex * maxNumCandidate];  // definite upper bound
 
   pairU = new int[nQueryVertex + 1];
 
   uCandInfo = new pair<int, int>[nQueryVertex *
-                                 maxNumCandidate];
+                                 maxNumCandidate];  // definite upper bound
 
   memset(localFlagQuery, 0, sizeof(char) * nQueryVertex);
 
@@ -287,12 +320,13 @@ inline void AllocateForQueryGraph(Graph& query) {
     element[i].failingSet = new uint64_t[FAILING_SET_SIZE];
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
     element[i].conflictCell = new uint64_t[CELL_SIZE]();
-    element[i].isPruned = new bool[maxNumCandidate]();
+    element[i].isPruned = new bool[maxNumCandidate]();  // TODO. to maxDegree
     element[i].nPruned = 0;
     element[i].pruned = new int[maxNumCandidate];
 #ifdef SUBGRAPH_MATCHING
     element[i].nonConflictCell = new uint64_t[CELL_SIZE]();
-    element[i].neverVisited = new bool[maxNumCandidate]();
+    element[i].neverVisited = new bool[maxNumCandidate]();  // TODO. to
+                                                            // maxDegree
     element[i].nFoundMatch = new mpq_t[maxNumCandidate];
     for (int lu_i = 0; lu_i < maxNumCandidate; lu_i++) {
       mpq_init(element[i].nFoundMatch[lu_i]);
@@ -305,12 +339,13 @@ inline void AllocateForQueryGraph(Graph& query) {
     element[i].nProblemChild = 0;
 #endif
 #ifdef CANDIDATE_VERTEX_WITH_MAX
-    element[i].isVisited = new bool[maxNumCandidate]();
+    element[i].isVisited = new bool[maxNumCandidate]();  // TODO. to maxDegree
 #endif
     for (int j = 0; j < MAX_QUERY_DEGREE; j++) iec[i][j] = new int[maxDegree];
     if (useFailingSet) ancestors[i] = new uint64_t[FAILING_SET_SIZE];
   }
 
+  // For BuildDAG
   for (int i = 0; i < nQueryVertex; i++) {
 #ifdef NEIGHBOR_LABEL_FREQUENCY
     NLFArray[i] = new pair<int, int>[query.degree[i]];
@@ -322,6 +357,7 @@ inline void AllocateForQueryGraph(Graph& query) {
     DAG_ngb_query_ngb_index[i] = new int[query.maxDegree];
   }
 
+  // For ConstructAdjacencyList
   for (int u = 0; u < nQueryVertex; ++u) {
     CandidateSpace& currSet = candSpace[u];
     currSet.candidates = new int[maxNumCandidate];
@@ -362,6 +398,11 @@ inline void SetQueryGraphResource(Graph& query) {
 #ifdef MULTIPLE_QUERIES
   lastQuotient = 0;
 #endif
+  // SLIM integration: upstream clears cellPos/cellList only under
+  // SUBGRAPH_MATCHING && MULTIPLE_QUERIES. SLIM answers many queries with one
+  // engine in one process, and cell ids restart at 1 for every query, so both
+  // cumulative structures have to be cleared per query; otherwise cellPos lookups
+  // hit entries left behind by the previous query.
   cellPos.clear();
   cellList.clear();
   cellPos.push_back(0);
@@ -380,7 +421,9 @@ inline void SetQueryGraphResource(Graph& query) {
   }
 }
 
+// for test
 inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
+  // memory.h
   nodeIndex = 0;
   leafCandSize = 0;
   leafCandIndex = 0;
@@ -388,14 +431,17 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
   nCandidate = 0;
   recursiveCallCount = 0;
 
+  // process.h
   globalCellID = 1;
   maxNumCandidate = 0;
   maxDegree = 0;
   maxNumDataVertex = 0;
   nQueryVertex = 0;
 
+  // util.h
   labelID = -1;
   FAILING_SET_SIZE = ((MAX_NUM_VERTEX + 63) >> 6);
+  // Variables for filtering by neighbor safety
   on = false;
   index_vis_color = 0;
   index_set_color = 0;
@@ -404,6 +450,7 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
   s1 = 0;
   s2 = 0;
 
+  // data graph and query graph
   leafCand.clear();
   delete[] leafCandInfo;
   delete[] necMapping;
@@ -422,6 +469,7 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
     if (useFailingSet) delete[] ancestors[i];
   }
 
+  // For BuildDAG
   for (int i = 0; i < nQueryVertex; i++) {
     delete[] DAG_parent_query[i];
   }
@@ -430,6 +478,7 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
     delete[] DAG_ngb_query[i];
   }
 
+  // For ConstructAdjacencyList
   for (int u = 0; u < nQueryVertex; ++u) {
     CandidateSpace& currSet = candSpace[u];
     delete[] currSet.candidates;
@@ -455,5 +504,5 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
   dataGraph.clear();
   queryGraph.clear();
 }
-}
-#endif
+}  // namespace VEQ
+#endif  // VEQ_MEMORY_H

@@ -1,6 +1,31 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_EVALUATE_QUERY_H
 #define SLIM_VERIFY_ENGINE_LFTJ_EVALUATE_QUERY_H
 
+// Vendored from the SubgraphMatching repository (MIT License, Copyright (c)
+// 2021 Rapids @ HKUST), https://github.com/RapidsAtHKUST/SubgraphMatching.
+// Source: matching/EvaluateQuery.{h,cpp} (sha256 in README.md), trimmed to the
+// LFTJ path and the helpers it calls. See README.md for the per-file
+// provenance and the full list of SLIM-side changes.
+//
+// Paper: SIGMOD 2020 "In-Memory Subgraph Matching: An In-Depth Study",
+// Section 3.3 (LFTJ: the worst-case optimal join over the edge-relation tables
+// built by build_table.h).
+//
+// SLIM integration (see README.md for the full list):
+//   * the plan's `pivot` output is gone, so `generateBN` is the 3-argument
+//     overload (earlier neighbours only);
+//   * `generateValidCandidateIndex` starts a new connected component (or an
+//     isolated query vertex) from its full candidate list: upstream reads
+//     `bn[depth][0]` unconditionally, which is out of range at a component
+//     root. This mirrors the multi-component fix of the IVE backend;
+//   * `allocateBuffer` gives its buffers `kAvx2Slack` extra elements, the slack
+//     the AVX2 intersection of computesetintersection.h reads;
+//   * `DISTRIBUTION` / `ENABLE_FAILING_SET` / `SPECTRUM` / `ENABLE_QFLITER`
+//     variants and the other engines (exploreGraph, GQL, QSI, DPiso, CECI) are
+//     not vendored;
+//   * `output_limit_num` is `std::size_t` (upstream's `size_t`) and `0` would
+//     stop after the first match, so the wrapper passes SIZE_MAX for "no limit".
+
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
@@ -13,6 +38,10 @@
 namespace slim_lftj {
 class EvaluateQuery {
 public:
+    // LFTJ over the edge tables. `order` is the plan from
+    // generate_query_plan.h, `edge_matrix` comes from BuildTable::buildTables.
+    // Stops as soon as `output_limit_num` embeddings have been produced.
+    // `call_count` counts the inner-loop extensions (upstream's accounting).
     static std::size_t LFTJ(const Graph* data_graph, const Graph* query_graph,
                             Edges*** edge_matrix, ui** candidates, ui* candidates_count,
                             ui* order, std::size_t output_limit_num, std::size_t& call_count);
@@ -35,10 +64,12 @@ private:
 inline std::size_t EvaluateQuery::LFTJ(const Graph* data_graph, const Graph* query_graph,
                                        Edges*** edge_matrix, ui** candidates, ui* candidates_count,
                                        ui* order, std::size_t output_limit_num, std::size_t& call_count) {
+    // Generate bn.
     ui **bn;
     ui *bn_count;
     generateBN(query_graph, order, bn, bn_count);
 
+    // Allocate the memory buffer.
     ui *idx;
     ui *idx_count;
     ui *embedding;
@@ -103,6 +134,8 @@ inline std::size_t EvaluateQuery::LFTJ(const Graph* data_graph, const Graph* que
             visited_vertices[embedding[u]] = false;
         }
     }
+
+    // Release the buffer.
 
     EXIT:
     releaseBuffer(max_depth, idx, idx_count, embedding, idx_embedding, temp_buffer, valid_candidate_idx,
@@ -195,6 +228,11 @@ inline void EvaluateQuery::generateValidCandidateIndex(ui depth, ui* idx_embeddi
                                                        ui* bn_cnt, ui* order, ui*& temp_buffer, ui* candidates_count) {
     VertexID u = order[depth];
 
+    // SLIM integration: a vertex with no earlier neighbour is the root of a
+    // new connected component, or an isolated query vertex. Upstream reads
+    // bn[depth][0] unconditionally, which is out of range for those; they
+    // have no edge table to intersect, exactly like depth 0, so every index
+    // of C(u) is a valid candidate index.
     if (bn_cnt[depth] == 0) {
         const ui count = candidates_count[u];
         for (ui i = 0; i < count; ++i) {
@@ -233,6 +271,6 @@ inline void EvaluateQuery::generateValidCandidateIndex(ui depth, ui* idx_embeddi
 
     idx_count[depth] = valid_candidates_count;
 }
-}
+}  // namespace slim_lftj
 
-#endif
+#endif  // SLIM_VERIFY_ENGINE_LFTJ_EVALUATE_QUERY_H

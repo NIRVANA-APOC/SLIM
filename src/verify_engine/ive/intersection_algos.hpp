@@ -1,4 +1,5 @@
 #pragma once
+// SLIM integration: upstream relies on main.cpp for these.
 #include <cstdint>
 #include <cstring>
 
@@ -7,9 +8,9 @@
 #define MM_LOAD_SI_128 _mm_loadu_si128
 #define MM_STORE_SI_128 _mm_storeu_si128
 
-constexpr int cyclic_shift1 = _MM_SHUFFLE(0,3,2,1);
-constexpr int cyclic_shift2 = _MM_SHUFFLE(2,1,0,3);
-constexpr int cyclic_shift3 = _MM_SHUFFLE(1,0,3,2);
+constexpr int cyclic_shift1 = _MM_SHUFFLE(0,3,2,1); //rotating right
+constexpr int cyclic_shift2 = _MM_SHUFFLE(2,1,0,3); //rotating left
+constexpr int cyclic_shift3 = _MM_SHUFFLE(1,0,3,2); //between
 
 static const __m128i all_zero_si128 = _mm_setzero_si128();
 static const __m128i all_one_si128 = _mm_set_epi32(0xffffffff, 0xffffffff,
@@ -35,6 +36,10 @@ static const uint8_t shuffle_pi8_array[256] = {
 };
 static const __m128i *shuffle_mask = (__m128i*)(shuffle_pi8_array);
 
+// SLIM integration: dropped prepare_shuffling_dict_avx()/shuffle_mask_avx, which the
+// engine never reads and which leaked a one-time 8 KB block.
+
+// SLIM integration: fill a static array instead of leaking a heap block.
 static int ive_byte_check_mask_dict[65536];
 int* prepare_byte_check_mask_dict2()
 {
@@ -42,12 +47,12 @@ int* prepare_byte_check_mask_dict2()
 
     auto trans_c_s = [](const int c) -> int {
         switch (c) {
-            case 0: return -1;
+            case 0: return -1; // no match
             case 1: return 0;
             case 2: return 1;
             case 4: return 2;
             case 8: return 3;
-            default: return 4;
+            default: return 4; // multiple matches.
         }
     };
 
@@ -78,6 +83,7 @@ int* prepare_byte_check_mask_dict2()
 }
 static const int *byte_check_mask_dict = prepare_byte_check_mask_dict2();
 
+// SLIM integration: fill a static array instead of leaking a heap block.
 static uint8_t ive_match_shuffle_dict[4096];
 uint8_t * prepare_match_shuffle_dict2()
 {
@@ -85,7 +91,7 @@ uint8_t * prepare_match_shuffle_dict2()
 
     for (int x = 0; x < 256; ++x) {
         for (int i = 0; i < 4; ++i) {
-            uint8_t c = (x >> (i << 1)) & 3;
+            uint8_t c = (x >> (i << 1)) & 3; // c = 0, 1, 2, 3
             int pos = x * 16 + i * 4;
             for (uint8_t j = 0; j < 4; ++j)
                 dict[pos + j] = c * 4 + j;

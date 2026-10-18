@@ -1,3 +1,12 @@
+// Vendored from VEQ (source tree gpm/external/VEQ; the official repository
+// github.com/SNUCSE-CTA/VEQ publishes prebuilt binaries only). The upstream
+// project ships no LICENSE file, so this copy is for local research use only.
+// Original comments are kept; SLIM-side changes are marked "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * dropped the file readers (ReadIgraphFormat / ReadGFUFormat / ReadCFLFormat):
+//     the wrapper builds the CSR graph in memory from slim::LabeledGraph.
+
 #ifndef VEQ_PROCESS_H
 #define VEQ_PROCESS_H
 
@@ -21,6 +30,7 @@ int* candArray;
 int* candOffset;
 #endif
 
+// Basic variables for data graphs
 Graph* currG;
 int nGraph;
 int maxNumCandidate = 0;
@@ -29,6 +39,7 @@ int maxNumDataVertex = 0;
 vector<Graph*> dataGraph;
 unordered_map<string, int> labelMap;
 
+// Basic variables for query graph
 Graph* currQ;
 int nQueryVertex = 0;
 vector<Graph*> queryGraph;
@@ -43,6 +54,7 @@ pair<int, int>** active;
 #endif
 #endif
 int extendable[MAX_NUM_VERTEX];
+// Core Decomposition of query
 int arrForQuery[MAX_NUM_VERTEX];
 int binQuery[MAX_NUM_VERTEX];
 int posQuery[MAX_NUM_VERTEX];
@@ -51,21 +63,30 @@ char localFlagQuery[MAX_NUM_VERTEX];
 char visitedForQuery[MAX_NUM_VERTEX];
 int visitedForQueryInt[MAX_NUM_VERTEX];
 vector<pair<int, int>>
-    NECElementOffset;
+    NECElementOffset;  // include a redunant element to set the end
 unordered_map<pair<int, int>, int, pairHash> NECChild;
 unordered_map<pair<int, int>, int, pairHash> NECSize;
 
+// Basic variables for query DAG
 int root;
 #ifdef NEIGHBOR_LABEL_FREQUENCY
 pair<int, int>* NLFArray[MAX_NUM_VERTEX];
 int numNLF[MAX_NUM_VERTEX];
 #endif
-int* DAG_parent_query[MAX_NUM_VERTEX];
-int* DAG_child_query[MAX_NUM_VERTEX];
+int* DAG_parent_query[MAX_NUM_VERTEX];  // DAG_parent_query[ui] contains parents
+                                        // of ui in query DAG.
+int* DAG_child_query[MAX_NUM_VERTEX];   // DAG_child_query[ui] contains children
+                                        // of ui in query DAG.
 int* DAG_child_query_parent_index
-    [MAX_NUM_VERTEX];
-int DAG_parent_query_size[MAX_NUM_VERTEX];
-int DAG_child_query_size[MAX_NUM_VERTEX];
+    [MAX_NUM_VERTEX];  // DAG_child_query_parent_index[ui][j] contains parent
+                       // index of a query vertex ui in DAG_parent_query[cj]
+                       // where cj is the j-th child node of ui.
+int DAG_parent_query_size[MAX_NUM_VERTEX];  // DAG_parent_query_size[ui]
+                                            // contains the number of parents of
+                                            // ui in query DAG.
+int DAG_child_query_size[MAX_NUM_VERTEX];   // DAG_child_query_size[ui] contains
+                                            // the number of children of ui in
+                                            // query DAG.
 
 int* DAG_ngb_query[MAX_NUM_VERTEX];
 int* DAG_ngb_query_ngb_index[MAX_NUM_VERTEX];
@@ -86,6 +107,11 @@ double TimeDiffInMilliseconds(
   return durationDiff.count() * 1000;
 }
 
+// SLIM integration: upstream's three file readers (ReadCFLFormat, ReadGFUFormat,
+// ReadIgraphFormat) are gone -- that is the file IO / CLI path, and SLIM's entry
+// points build the CSR graph straight from slim::LabeledGraph (see FillVeqGraph in
+// veq_entry.h). Dropping them also drops the <fstream> / exit() dependencies.
+
 inline void ProcessDataGraphs() {
   int start, num, maxValue;
   unordered_map<int, int>::const_iterator lit;
@@ -105,6 +131,7 @@ inline void ProcessDataGraphs() {
   int* bin = new int[maxDegree + 1];
   int* pos = new int[maxNumDataVertex];
   int* vert = new int[maxNumDataVertex];
+  // For each data graph g
   for (int i = 0; i < dataGraph.size(); ++i) {
     start = 0;
     maxValue = 0;
@@ -118,6 +145,7 @@ inline void ProcessDataGraphs() {
     }
     g.maxNumSameLabelVertex = maxValue;
     if (maxValue > maxNumCandidate) maxNumCandidate = maxValue;
+    // Compute core numbers
     for (int i = 0; i < g.nVertex; i++) bin[g.core[i]]++;
 
     for (int d = 0; d <= g.maxDegree; d++) {
@@ -142,7 +170,8 @@ inline void ProcessDataGraphs() {
           int pu = pos[u];
           int pw = bin[du];
           int w = vert[pw];
-          if (u != w) {
+          if (u != w) {  // if not the same node, switch the position of the two
+                         // nodes.
             pos[u] = pw;
             pos[w] = pu;
             vert[pu] = w;
@@ -153,6 +182,7 @@ inline void ProcessDataGraphs() {
         }
       }
     }
+    // Compute Neighbor Label Frequency
     g.sortNeighbors();
     g.computeNLF();
   }
@@ -162,9 +192,10 @@ inline void ProcessDataGraphs() {
 }
 
 inline void GetQueryDataStructure(Graph& query) {
-  int* pos = posQuery;
-  int* vert = vertQuery;
-  int* bin = binQuery;
+  // When the core decomposition begins, core number is the degree
+  int* pos = posQuery;    // int pos[nQueryVertex];
+  int* vert = vertQuery;  // int vert[nQueryVertex];
+  int* bin = binQuery;    // int bin[maxDegreeQuery + 1];
   memset(bin, 0, sizeof(int) * (query.maxDegree + 1));
   for (int i = 0; i < nQueryVertex; i++) bin[query.core[i]]++;
 
@@ -193,6 +224,7 @@ inline void GetQueryDataStructure(Graph& query) {
         int pw = bin[du];
         int w = vert[pw];
         if (u != w) {
+          // if not the same node, switch the position of the two nodes.
           pos[u] = pw;
           pos[w] = pu;
           vert[pu] = w;
@@ -205,5 +237,5 @@ inline void GetQueryDataStructure(Graph& query) {
   }
   query.computeNLF();
 }
-}
-#endif
+}  // namespace VEQ
+#endif  // VEQ_PROCESS_H

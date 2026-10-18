@@ -1,3 +1,11 @@
+// Vendored from VEQ (source tree gpm/external/VEQ; the official repository
+// github.com/SNUCSE-CTA/VEQ publishes prebuilt binaries only). The upstream
+// project ships no LICENSE file, so this copy is for local research use only.
+// Original comments are kept; SLIM-side changes are marked "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * none: the upstream Graph / CandidateSpace definitions are used as-is.
+
 #ifndef VEQ_GRAPH_H
 #define VEQ_GRAPH_H
 
@@ -56,12 +64,16 @@ class Graph {
 #endif
   number_type* nbrOffset = nullptr;
   int* degree = nullptr;
+  // int* vSortedByLabelDegree;
+  // int* degreeArray;
+  // pair<int, int>* posLabel;
   int* vertex = nullptr;
   int* vertexOffset = nullptr;
   int* maxNbrDegree = nullptr;
 #ifdef NEIGHBOR_LABEL_FREQUENCY
   unordered_map<int, int>* NLF = nullptr;
 #else
+  // int* NLF;
   uint64_t* NLF = nullptr;
 #endif
   unordered_map<int, int> labelFrequency;
@@ -70,10 +82,13 @@ class Graph {
   unordered_map<pair<int, int>, pair<number_type, number_type>, pairHash>
       labelToNbrOffset;
 #endif
+  // int* labelToNbrOffset;
 
+  // Only for a data graph
   int mostFrequentLabelID = 0;
   int maxNumSameLabelVertex = 0;
 
+  // Only for a query graph
   int nNonLeaf = 0;
   int* core = nullptr;
   int* NECMapping = nullptr;
@@ -83,6 +98,7 @@ class Graph {
 #ifdef LEAF_ADAPTIVE_MATCHING
   bool* isProblemLeaf = nullptr;
 #endif
+  // Only for tests
   bool fail = 0;
 
   Graph() {
@@ -99,8 +115,9 @@ class Graph {
     nbrOffset = nullptr;
     core = nullptr;
     degree = nullptr;
-    vertex = nullptr;
-    vertexOffset = nullptr;
+    vertex = nullptr;        // vertices sorted by labels
+    vertexOffset = nullptr;  // vertexOffset[l]: the offset of the starting
+                             // position of vertices with label l
     maxNbrDegree = nullptr;
 #ifdef NEIGHBOR_LABEL_FREQUENCY
 #else
@@ -134,6 +151,8 @@ class Graph {
   inline void sortNeighbors() {
     int prev, curr;
     number_type currCnt, currIndex;
+    // Sort adjaceny lists in the ascending order of labels
+    // For the same labels, sort in the ascending order of degrees
     vertexOffset = new int[nUniqueLabel + 1]();
 
 #ifdef HUGE_GRAPH
@@ -187,6 +206,7 @@ class Graph {
     }
 #endif
 
+    // Calculate label-to-vertex lists
     curr = vertexOffset[0];
     vertexOffset[0] = 0;
     for (int i = 1; i <= nUniqueLabel; ++i) {
@@ -235,6 +255,8 @@ class Graph {
         if (cntLabel[lid] == 0) positiveLabel[nPositive++] = lid;
         if (cntLabel[lid] < BITS_PER_LABEL) {
           int start = lid * BITS_PER_LABEL;
+          // int idx = NLFSize - 1 - (start + cntLabel[lid]) / INT_SIZE;
+          // int pos = (start + cntLabel[lid]) % INT_SIZE;
           int idx = NLFSize - 1 - (start + cntLabel[lid]) / UINT64_SIZE;
           int pos = (start + cntLabel[lid]) % UINT64_SIZE;
 #ifdef HUGE_GRAPH
@@ -287,19 +309,24 @@ class Graph {
 #endif
 };
 
+// Variables for buildling CS
 struct CandidateSpace {
-  int size = 0;
-  int* candidates = nullptr;
-  int*** adjacent = nullptr;
+  int size = 0;               // the size for both path and candidates
+  int* candidates = nullptr;  // candidate set
+  int*** adjacent = nullptr;  // adjacent[i][j] = candidates of this unit when
+                              // the i-th parent, regarding DAG, mapped to the
+                              // j-th candidate of the parent.
   int** nAdjacent =
-      nullptr;
+      nullptr;  // nAdjacent[i][j] = size of back_trak_index[i][j]. That is, the
+                // number of candidates of this unit when the i-th parent mapped
+                // to the j-th candidate of the parent.
 
 #ifdef N_OPTIMIZATION
   int** capacity = nullptr;
   int** capacityNgb = nullptr;
 #else
   int* nParentCand =
-      nullptr;
+      nullptr;  // nParentCand[i] = the number of candidates of the i-th parent.
   int* nNgbCand = nullptr;
 #endif
   long long* weight = nullptr;
@@ -309,5 +336,5 @@ struct CandidateSpace {
   int nCellVertex = 0;
 #endif
 };
-}
-#endif
+}  // namespace VEQ
+#endif  // VEQ_GRAPH_H

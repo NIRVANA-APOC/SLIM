@@ -1,12 +1,21 @@
+// Vendored from VEQ (source tree gpm/external/VEQ; the official repository
+// github.com/SNUCSE-CTA/VEQ publishes prebuilt binaries only). The upstream
+// project ships no LICENSE file, so this copy is for local research use only.
+// Original comments are kept; SLIM-side changes are marked "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * none: upstream search globals and helpers are used as-is.
+
 #ifndef VEQ_UTIL_H
 #define VEQ_UTIL_H
 
-#include <limits.h>
+#include <limits.h>  // for LLONG_MAX which is 9223372036854775807
 
 #include "process.h"
 using namespace std;
 
 namespace VEQ {
+// Variables for search
 int uCurr;
 int labelID = -1;
 pair<int, pair<int, double>> NECRank[MAX_NUM_VERTEX];
@@ -14,7 +23,7 @@ int NECRegionSize[MAX_NUM_VERTEX];
 int NECCountSet[MAX_NUM_VERTEX];
 int NECCountSetSize;
 pair<int, int>
-    vNECCount[MAX_NUM_VERTEX];
+    vNECCount[MAX_NUM_VERTEX];  // used in the map special tree function
 double PRE_COMPUTED_PERMUTATION;
 int candPos[MAX_NUM_VERTEX];
 int currMapping[MAX_NUM_VERTEX];
@@ -27,14 +36,17 @@ weight_type WEIGHT_MAX = LLONG_MAX;
 int* iec[MAX_NUM_VERTEX][MAX_QUERY_DEGREE];
 int iecSize[MAX_NUM_VERTEX][MAX_QUERY_DEGREE];
 
+// Variables for pruning by failing sets
 int FAILING_SET_SIZE = ((MAX_NUM_VERTEX + 63) >> 6);
 uint64_t* ancestors[MAX_NUM_VERTEX];
 bool isRedundant;
+// Variables for pruning by equivalence sets
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
 int CELL_SIZE;
 int nMaxCell;
 #endif
 
+// Variables for filtering by neighbor safety
 #ifdef FILTERING_BY_NEIGHBOR_SAFETY
 using lint = long long;
 bool on = false;
@@ -47,11 +59,11 @@ double s2 = 0;
 #ifdef HUGE_GRAPH
 int DATAV;
 int LABEL;
-int** color;
-int* set_color;
-int* vis_adj;
-int** num_ngb_existence;
-lint* cnt_included_cs;
+int** color;              // label 2
+int* set_color;           // label
+int* vis_adj;             // datav
+int** num_ngb_existence;  // datav 2
+lint* cnt_included_cs;    // datav
 #else
 const int DATAV = 4300000;
 const int LABEL = 50000;
@@ -99,7 +111,7 @@ inline void swapValue(pair<int, int>& v1, pair<int, int>& v2) {
 
 inline bool sortLLCNode(pair<int, pair<int, double>> a,
                         pair<int, pair<int, double>>
-                            b) {
+                            b) {  // the second pair is <node sum, cand sum>
   if (a.second.first == b.second.first)
     return a.second.second < b.second.second;
   else
@@ -183,5 +195,5 @@ inline double factorization(int x) {
 
   return result;
 }
-}
-#endif
+}  // namespace VEQ
+#endif  // VEQ_UTIL_H

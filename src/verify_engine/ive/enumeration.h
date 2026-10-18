@@ -1,4 +1,21 @@
+// Vendored from IVE (ICDE 2024) — "IVE: Accelerating Enumeration-based Subgraph
+// Matching via Exploring Isolated Vertices", source tree gpm/external/IVE.
+// The upstream project ships no LICENSE file, so this copy is for local
+// research use only. Original comments are kept; SLIM-side changes are marked
+// "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * the union-find array `fa` is sized |V| + |Vq| and reused instead of being
+//     a fixed 6M-entry array memset per query (that memset was 13.5 ms per
+//     query: 24 MB of first-touch page faults);
+//   * `ive_reset_query_state()` clears the engine's globals between queries
+//     (upstream runs one query per process);
+//   * the per-(query vertex, ancestor) BSR buffers are capacity-checked so a
+//     later query with larger candidate sets cannot overflow them;
+//   * the per-query scratch of explore() is released at the end;
+//   * dropped stdout noise.
 #pragma once
+// SLIM integration: upstream relies on main.cpp for these.
 #include <cassert>
 #include <bitset>
 #include <cstdint>
@@ -85,6 +102,7 @@ bool find_augmentation(const int &lim, int cur_u, ui **candidates, ui *idx_count
 
 std::bitset<260> vg_ancestors[260][260*2];
 BSRSet bsrs[260][260*2];
+// SLIM integration: capacity (in ints) of bsrs[u][t].base_/states_.
 static int bsr_capacity[260][260*2];
 int updated_times[260];
 vector<int> update_vertex[260];
@@ -172,6 +190,8 @@ int generateValidCandidateIndex(ui depth, ui *idx_embedding, ui *idx_count, ui *
     return -1;
 }
 
+// SLIM integration: the limit is size_t end-to-end so "no limit" (SIZE_MAX)
+// stays exact.
 int perm(int level, ui *order, int max_depth, size_t output_limit_num, ui **candidates, ui *idx_count, ui **valid_candidate_idx, size_t &c) {
     if (level == max_depth) {
         return 1;
@@ -185,6 +205,11 @@ int perm(int level, ui *order, int max_depth, size_t output_limit_num, ui **cand
     for (int i = 0; i < idx_count[level]; ++i) {
         int idx = valid_candidate_idx[level][i];
         int v = candidates[u][idx];
+        // SLIM integration: upstream could assume u was already mapped (its only
+        // queries were connected). When the isolated suffix is entered without a
+        // previous mapping for u, embedding[u] is -1 and there is nothing to
+        // erase or restore; upstream already tolerated that (erase/find on a key
+        // that is not present is a no-op), only the asserts assumed otherwise.
         if (embedding[u] != (ui)-1) {
             assert(reverse_embedding.find(embedding[u]) != reverse_embedding.end());
             reverse_embedding.erase(embedding[u]);
@@ -213,6 +238,11 @@ int perm(int level, ui *order, int max_depth, size_t output_limit_num, ui **cand
     return ans;
 }
 
+// SLIM integration: dropped the upstream statistics counters (tmp_edge,
+// ug_edges, ug_num, isolated_number) — nothing reads them.
+
+// SLIM integration: union-find storage sized |V| + |Vq| and reused across
+// queries. `fa` points at the shared buffer, `fa_size` is its length.
 static std::vector<int> ive_fa_buffer;
 int *fa = nullptr;
 int fa_size = 0;
@@ -227,9 +257,14 @@ int find(int x) {
 }
 void counting(const Graph *query_graph, ui *order, size_t output_limit_num, ui **candidates, ui *candidates_count, ui *idx_count, ui **valid_candidate_idx, size_t &c) {
     int query_vertex_number = query_graph->getVerticesCount();
+    // SLIM integration: upstream asserts reverse_embedding.size() == |Vq| here.
+    // That only holds when the whole query was mapped before the isolated suffix
+    // is entered (true for the connected queries upstream ran); perm() maintains
+    // the map incrementally, so only the upper bound is an invariant.
     assert(reverse_embedding.size() <= static_cast<size_t>(query_vertex_number));
     int ptr = isolated_localtion;
 
+    // construct new_order by connected component
     for (int i = isolated_localtion; i < query_vertex_number; ++i) {
         int u = order[i];
         fa[u] = u;
@@ -262,6 +297,7 @@ void counting(const Graph *query_graph, ui *order, size_t output_limit_num, ui *
     assert(ptr == query_vertex_number);
     ui tmp_idx_count[260];
     ui *tmp_valid_candidate_idx[260];
+    // change idx_count and valid_candidate_idx by real_level
     for (int i = isolated_localtion; i < query_vertex_number; ++i) {
         tmp_idx_count[i] = idx_count[real_level[i]];
         tmp_valid_candidate_idx[i] = valid_candidate_idx[real_level[i]];
@@ -312,6 +348,9 @@ void generateAN(const Graph *query_graph, ui *order, ui **&an, ui *&an_count) {
     }
     assert(parent[order[0]] == -1);
     for (ui i = 1; i < query_vertices_num; ++i) {
+        // SLIM integration: order[i] without an earlier neighbour is the root of
+        // another connected component; it has no parent to record (upstream only
+        // handled connected queries and indexed act_isolates[-1]).
         if (parent[order[i]] == -1) continue;
         act_isolates[parent[order[i]]].push_back(order[i]);
     }
@@ -349,6 +388,9 @@ VertexID identifying(const Graph *query_graph, ui *order, ui* candidates_count) 
     return 0;
 }
 
+// SLIM integration: clear every engine global that carries state from the
+// previous query. Upstream IVE runs exactly one query per process, so the
+// online stage must reset them here.
 void ive_reset_query_state(ui query_vertices_num) {
     isolated_localtion = 0;
     reverse_embedding.clear();
@@ -366,22 +408,29 @@ void ive_reset_query_state(ui query_vertices_num) {
     }
 }
 
+// SLIM integration: `component_root[v]` (from MDE) marks the first vertex of each
+// connected component; such a vertex starts from its full candidate set instead
+// of from an ancestor's edge intersection.
 size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidates,
     ui *candidates_count, size_t output_limit_num, size_t &call_count, ui* matching_order,
     const bool *component_root) {
     ui *order = matching_order;
     identifying(query_graph, order, candidates_count);
 
+    // Generate an.
     ui **an;
     ui *an_count;
     generateAN(query_graph, order, an, an_count);
 
+    // Allocate the memory buffer.
     ui *idx;
     ui *idx_count;
     ui *idx_embedding;
     ui **valid_candidate_idx;
     allocateBuffer(data_graph, query_graph, candidates_count, idx, idx_count, embedding, idx_embedding,
                 valid_candidate_idx);
+    // SLIM integration: size the union-find storage to this data/query pair and
+    // reuse the buffer across queries.
     const int fa_need = static_cast<int>(data_graph->getVerticesCount() +
                                          query_graph->getVerticesCount()) + 16;
     if (fa_size < fa_need) {
@@ -412,6 +461,9 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
         embedding[i] = -1;
         if (i != 0) idx_count[i] = 0;
     }
+    // SLIM integration: a query vertex without a single edge has no parent whose
+    // level would build its candidate list, and it always sits in the isolated
+    // suffix. It is unconstrained, so it starts from its full candidate set.
     for (int i = 0; i < max_depth; ++i) {
         if (query_graph->getVertexDegree(order[i]) == 0) {
             idx_count[i] = candidates_count[order[i]];
@@ -431,10 +483,11 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
             if (cur_depth == isolated_localtion ) {
                 counting(query_graph, order, output_limit_num, candidates, candidates_count, idx_count, valid_candidate_idx, embedding_cnt);
                 vec_failing_set[cur_depth].set();
+                // SLIM integration: when the whole query is isolated (an
+                // edgeless or multi-component query with no trunk) counting()
+                // is called at depth 0 and there is no level above to update.
                 if (cur_depth > 0) {
-                    if (cur_depth > 0) {
-                        vec_failing_set[cur_depth - 1] |= vec_failing_set[cur_depth];
-                    }
+                    vec_failing_set[cur_depth - 1] |= vec_failing_set[cur_depth];
                 }
                 if (embedding_cnt >= output_limit_num) {
                     goto EXIT;
@@ -460,7 +513,9 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
                         vec_failing_set[cur_depth] |= vg_ancestors[un][updated_times[un]];
                     }
                     fail_vec.clear();
-                    vec_failing_set[cur_depth - 1] |= vec_failing_set[cur_depth];
+                    if (cur_depth > 0) {
+                        vec_failing_set[cur_depth - 1] |= vec_failing_set[cur_depth];
+                    }
                     continue;
                 }
             }
@@ -473,6 +528,9 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
             int flag = generateValidCandidateIndex(cur_depth, idx_embedding, idx_count, valid_candidate_idx, an, an_count, order, candidates_count, candidates, query_graph);
             cur_depth += 1;
             idx[cur_depth] = 0;
+            // SLIM integration: a new connected component has no ancestor to
+            // intersect with, so its level starts from the full candidate set —
+            // the same setup the search gives order[0] above.
             if (component_root[order[cur_depth]]) {
                 idx_count[cur_depth] = candidates_count[order[cur_depth]];
                 for (ui i = 0; i < idx_count[cur_depth]; ++i) {
@@ -526,7 +584,10 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
             }
         }
     }
+    // Release the buffer.
     EXIT:
+    // SLIM integration: free this query's scratch so a long-lived process does
+    // not grow (upstream leaks it deliberately: one query per process).
     releaseBuffer(query_graph->getVerticesCount(), idx, idx_count, embedding, idx_embedding,
                   valid_candidate_idx);
     for (ui i = 0; i < query_graph->getVerticesCount(); ++i) {

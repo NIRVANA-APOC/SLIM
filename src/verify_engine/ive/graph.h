@@ -1,3 +1,15 @@
+// Vendored from IVE (ICDE 2024) — "IVE: Accelerating Enumeration-based Subgraph
+// Matching via Exploring Isolated Vertices", source tree gpm/external/IVE.
+// The upstream project ships no LICENSE file, so this copy is for local
+// research use only. Original comments are kept; SLIM-side changes are marked
+// "SLIM integration:".
+//
+// SLIM integration changes in this file:
+//   * dropped the file-loading / metadata-printing helpers (the wrapper builds
+//     the CSR in memory from slim::LabeledGraph);
+//   * dropped the reverse-index and neighbor-label-frequency structures, which
+//     the enumeration path (BuildTable.h / enumeration.h / reordering.h) never
+//     reads.
 #pragma once
 
 #include <algorithm>
@@ -67,8 +79,15 @@ public:
         delete[] labels_;
     }
 
+    // SLIM integration: build the CSR in memory from slim::LabeledGraph.
+    // `offsets` has |V| + 1 entries, `neighbors` has 2|E| entries with each
+    // vertex's slice sorted ascending, `labels` has |V| entries. The
+    // enumeration path never reads the label structures, so only the label
+    // counts are derived here.
     void buildFromArrays(ui vertices_count, ui edges_count, const ui* offsets,
                          const VertexID* neighbors, const LabelID* labels) {
+        // SLIM integration: the online stage rebuilds the query graph per query,
+        // so release the previous arrays instead of leaking them.
         delete[] offsets_;
         delete[] neighbors_;
         delete[] labels_;
