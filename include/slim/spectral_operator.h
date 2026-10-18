@@ -10,7 +10,6 @@
 #include <vector>
 
 namespace slim {
-
 class LabelSpectralOperator {
 public:
     LabelSpectralOperator(double alpha, const LabelEncoder& encoder)
@@ -70,5 +69,4 @@ LocalSpectralSignature compute_local_spectral_signature(
     KHopNeighborhood& neighborhood,
     const std::vector<VertexId>* known_hood = nullptr,
     SpectralEigenSolver* solver = nullptr);
-
 }

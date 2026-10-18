@@ -7,13 +7,11 @@
 
 namespace slim {
 namespace {
-
 std::uint64_t micros_since(std::chrono::steady_clock::time_point start,
                            std::chrono::steady_clock::time_point end) {
     return static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(end - start).count());
 }
-
 }
 
 SlimMatcher::SlimMatcher(const SlimIndex& index, const LabeledGraph& data_graph,
@@ -78,5 +76,4 @@ QueryStats SlimMatcher::match(const LabeledGraph& query_graph, std::size_t limit
     stats.T_total_us = micros_since(start_total, end_enum);
     return stats;
 }
-
 }

@@ -10,7 +10,6 @@
 #include <vector>
 
 namespace slim {
-
 struct QueryStats {
     std::uint64_t T_sig_us = 0;
     std::uint64_t T_filter_us = 0;
@@ -42,5 +41,4 @@ private:
     std::vector<std::vector<VertexId>> C_;
     SpectralEigenSolver solver_;
 };
-
 }

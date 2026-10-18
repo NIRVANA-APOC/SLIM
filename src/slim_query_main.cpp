@@ -10,7 +10,6 @@
 #include <vector>
 
 namespace {
-
 struct Options {
     std::string index_path;
     std::string data_path;
@@ -122,8 +121,7 @@ std::vector<std::string> read_query_list(const std::string& path) {
     }
     return queries;
 }
-
-} 
+}
 
 int main(int argc, char** argv) {
     try {

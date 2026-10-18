@@ -1,27 +1,6 @@
 #ifndef VEQ_ENTRY_H
 #define VEQ_ENTRY_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <slim/labeled_graph.h>
 #include <slim/types.h>
 
@@ -35,13 +14,6 @@
 #include "veq.h"
 
 namespace VEQ {
-
-
-
-
-
-
-
 inline std::unordered_map<int, int> BuildLabelIndex(
     const slim::LabeledGraph& data_graph) {
   std::vector<int> distinct;
@@ -58,9 +30,6 @@ inline std::unordered_map<int, int> BuildLabelIndex(
   }
   return label_ids;
 }
-
-
-
 
 inline void FillVeqGraph(Graph& out, const slim::LabeledGraph& graph,
                          const std::unordered_map<int, int>& label_ids,
@@ -83,8 +52,6 @@ inline void FillVeqGraph(Graph& out, const slim::LabeledGraph& graph,
     }
     offset += static_cast<number_type>(degree);
     out.degree[v] = static_cast<int>(degree);
-    
-    
     out.core[v] = static_cast<int>(degree);
     if (static_cast<int>(degree) > out.maxDegree) out.maxDegree = static_cast<int>(degree);
 
@@ -95,12 +62,6 @@ inline void FillVeqGraph(Graph& out, const slim::LabeledGraph& graph,
   }
   out.nbrOffset[n] = offset;
 }
-
-
-
-
-
-
 
 inline void FreeVeqGraphStorage(Graph& graph) {
   delete[] graph.label;
@@ -122,8 +83,6 @@ inline void FreeVeqGraphStorage(Graph& graph) {
   graph.vertexOffset = nullptr;
   graph.NLF = nullptr;
 }
-
-
 
 inline void FreeVeqDataTables() {
   delete[] pairV;
@@ -163,14 +122,8 @@ inline void FreeVeqDataTables() {
   dataGraph.clear();
 }
 
-
-
-
-
 inline void init_veq_data(const slim::LabeledGraph& graph,
                           const std::unordered_map<int, int>& label_ids) {
-  
-  
   labelMap.clear();
   for (const auto& entry : label_ids) {
     labelMap[std::to_string(entry.first)] = entry.second;
@@ -183,8 +136,6 @@ inline void init_veq_data(const slim::LabeledGraph& graph,
   ProcessDataGraphs();
   AllocateForDataGraph();
 
-  
-  
   mpq_init(nMatch);
   mpq_init(nCurrMatch);
   mpq_init(nRemainingMatch);
@@ -195,15 +146,6 @@ inline void init_veq_data(const slim::LabeledGraph& graph,
   mpq_init(mpqZero);
   mpq_set_d(mpqZero, 0);
 }
-
-
-
-
-
-
-
-
-
 
 inline bool run_veq_query(Graph* query, const int* const* candidate_sets,
                           const int* candidate_sizes, std::uint64_t limit,
@@ -216,15 +158,8 @@ inline bool run_veq_query(Graph* query, const int* const* candidate_sets,
   injectedCandidateSizes = candidate_sizes;
   veqSelfRefinement = self_refinement;
 
-  
-  
-  
-  
   timeLimit = 1000000000;
 
-  
-  
-  
   if (limit == 0) {
     mpq_set_d(nMaxMatch, std::numeric_limits<double>::max());
   } else {
@@ -241,8 +176,6 @@ inline bool run_veq_query(Graph* query, const int* const* candidate_sets,
   return exceeded;
 }
 
-
-
 inline void dispose_veq_query(Graph* query) {
   if (query == nullptr) return;
   Deallocate(*query);
@@ -251,13 +184,10 @@ inline void dispose_veq_query(Graph* query) {
   queryGraph.clear();
 }
 
-
-
 inline void dispose_veq_data() {
   FreeVeqDataTables();
   labelMap.clear();
 }
+}
 
-}  
-
-#endif  
+#endif

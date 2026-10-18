@@ -1,12 +1,3 @@
-
-
-
-
-
-
-
-
-
 #ifndef VEQ_PROCESS_H
 #define VEQ_PROCESS_H
 
@@ -30,7 +21,6 @@ int* candArray;
 int* candOffset;
 #endif
 
-
 Graph* currG;
 int nGraph;
 int maxNumCandidate = 0;
@@ -38,7 +28,6 @@ int maxDegree = 0;
 int maxNumDataVertex = 0;
 vector<Graph*> dataGraph;
 unordered_map<string, int> labelMap;
-
 
 Graph* currQ;
 int nQueryVertex = 0;
@@ -54,7 +43,6 @@ pair<int, int>** active;
 #endif
 #endif
 int extendable[MAX_NUM_VERTEX];
-
 int arrForQuery[MAX_NUM_VERTEX];
 int binQuery[MAX_NUM_VERTEX];
 int posQuery[MAX_NUM_VERTEX];
@@ -63,30 +51,21 @@ char localFlagQuery[MAX_NUM_VERTEX];
 char visitedForQuery[MAX_NUM_VERTEX];
 int visitedForQueryInt[MAX_NUM_VERTEX];
 vector<pair<int, int>>
-    NECElementOffset;  
+    NECElementOffset;
 unordered_map<pair<int, int>, int, pairHash> NECChild;
 unordered_map<pair<int, int>, int, pairHash> NECSize;
-
 
 int root;
 #ifdef NEIGHBOR_LABEL_FREQUENCY
 pair<int, int>* NLFArray[MAX_NUM_VERTEX];
 int numNLF[MAX_NUM_VERTEX];
 #endif
-int* DAG_parent_query[MAX_NUM_VERTEX];  
-                                        
-int* DAG_child_query[MAX_NUM_VERTEX];   
-                                        
+int* DAG_parent_query[MAX_NUM_VERTEX];
+int* DAG_child_query[MAX_NUM_VERTEX];
 int* DAG_child_query_parent_index
-    [MAX_NUM_VERTEX];  
-                       
-                       
-int DAG_parent_query_size[MAX_NUM_VERTEX];  
-                                            
-                                            
-int DAG_child_query_size[MAX_NUM_VERTEX];   
-                                            
-                                            
+    [MAX_NUM_VERTEX];
+int DAG_parent_query_size[MAX_NUM_VERTEX];
+int DAG_child_query_size[MAX_NUM_VERTEX];
 
 int* DAG_ngb_query[MAX_NUM_VERTEX];
 int* DAG_ngb_query_ngb_index[MAX_NUM_VERTEX];
@@ -107,11 +86,6 @@ double TimeDiffInMilliseconds(
   return durationDiff.count() * 1000;
 }
 
-
-
-
-
-
 inline void ProcessDataGraphs() {
   int start, num, maxValue;
   unordered_map<int, int>::const_iterator lit;
@@ -131,7 +105,6 @@ inline void ProcessDataGraphs() {
   int* bin = new int[maxDegree + 1];
   int* pos = new int[maxNumDataVertex];
   int* vert = new int[maxNumDataVertex];
-  
   for (int i = 0; i < dataGraph.size(); ++i) {
     start = 0;
     maxValue = 0;
@@ -145,7 +118,6 @@ inline void ProcessDataGraphs() {
     }
     g.maxNumSameLabelVertex = maxValue;
     if (maxValue > maxNumCandidate) maxNumCandidate = maxValue;
-    
     for (int i = 0; i < g.nVertex; i++) bin[g.core[i]]++;
 
     for (int d = 0; d <= g.maxDegree; d++) {
@@ -170,8 +142,7 @@ inline void ProcessDataGraphs() {
           int pu = pos[u];
           int pw = bin[du];
           int w = vert[pw];
-          if (u != w) {  
-                         
+          if (u != w) {
             pos[u] = pw;
             pos[w] = pu;
             vert[pu] = w;
@@ -182,7 +153,6 @@ inline void ProcessDataGraphs() {
         }
       }
     }
-    
     g.sortNeighbors();
     g.computeNLF();
   }
@@ -192,10 +162,9 @@ inline void ProcessDataGraphs() {
 }
 
 inline void GetQueryDataStructure(Graph& query) {
-  
-  int* pos = posQuery;    
-  int* vert = vertQuery;  
-  int* bin = binQuery;    
+  int* pos = posQuery;
+  int* vert = vertQuery;
+  int* bin = binQuery;
   memset(bin, 0, sizeof(int) * (query.maxDegree + 1));
   for (int i = 0; i < nQueryVertex; i++) bin[query.core[i]]++;
 
@@ -224,7 +193,6 @@ inline void GetQueryDataStructure(Graph& query) {
         int pw = bin[du];
         int w = vert[pw];
         if (u != w) {
-          
           pos[u] = pw;
           pos[w] = pu;
           vert[pu] = w;
@@ -237,6 +205,5 @@ inline void GetQueryDataStructure(Graph& query) {
   }
   query.computeNLF();
 }
-
-}  
-#endif  
+}
+#endif

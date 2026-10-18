@@ -3,7 +3,6 @@
 #include <cstddef>
 
 namespace slim {
-
 struct SlimConfig {
     double alpha = 1.0;
     int k = 1;
@@ -13,5 +12,4 @@ struct SlimConfig {
 
     void validate() const;
 };
-
 }

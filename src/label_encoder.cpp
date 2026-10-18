@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace slim {
-
 LabelEncoder LabelEncoder::from_graph(const LabeledGraph& graph) {
     std::vector<Label> alphabet;
     alphabet.reserve(graph.num_vertices());
@@ -19,5 +18,4 @@ LabelEncoder LabelEncoder::from_graph(const LabeledGraph& graph) {
     alphabet.erase(std::unique(alphabet.begin(), alphabet.end()), alphabet.end());
     return LabelEncoder(std::move(alphabet));
 }
-
 }

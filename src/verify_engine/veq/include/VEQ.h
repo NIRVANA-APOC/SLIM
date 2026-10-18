@@ -1,20 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #ifndef VEQ_VEQ_H
 #define VEQ_VEQ_H
 
@@ -32,7 +15,6 @@
 using namespace std;
 
 namespace VEQ {
-
 bool exceedTimeLimit;
 chrono::high_resolution_clock::time_point startPoint, endPoint;
 double elapsedTime;
@@ -43,11 +25,9 @@ int64_t verificationTime;
 int64_t totalTime;
 int auxDataStructureSize;
 
-
 string dataGraphFile;
 string queryGraphFile;
 string answerFile;
-
 
 uint64_t* b;
 
@@ -93,18 +73,14 @@ inline void FindNEC(Graph& query, int u) {
 #ifdef LEAF_ADAPTIVE_MATCHING
   unordered_map<int, int>::const_iterator freqIter;
 #endif
-  
   for (int j = query.nbrOffset[u]; j < query.nbrOffset[u + 1]; j++) {
     int child = query.nbr[j];
-    
     if (query.core[child] < 2) {
-      
       if (query.degree[child] == 1) {
         int label = query.label[child];
         p = make_pair(label, u);
         sizeIter = NECSize.find(p);
         if (sizeIter == NECSize.end()) {
-          
           query.NECElement[query.numNECMapping++] = Element(label, u, child);
           query.NECMap[child] = child;
           NECChild[p] = child;
@@ -118,17 +94,13 @@ inline void FindNEC(Graph& query, int u) {
           query.NECMap[child] = NECChild[p];
           sizeIter->second += 1;
         }
-        
       }
-      
       else {
-        
-        
         int* stack = arrForQuery;
         int posStack = 0;
         visitedForQuery[u] =
-            1;  
-        visitedForQuery[child] = 1;  
+            1;
+        visitedForQuery[child] = 1;
         stack[posStack++] = child;
         while (posStack != 0) {
           int curr = stack[posStack - 1];
@@ -138,14 +110,11 @@ inline void FindNEC(Graph& query, int u) {
             int child = query.nbr[m];
             if (!visitedForQuery[child]) {
               visitedForQuery[child] = 1;
-              
-              
               if (query.degree[child] == 1) {
                 int label = query.label[child];
                 p = make_pair(label, curr);
                 sizeIter = NECSize.find(p);
                 if (sizeIter == NECSize.end()) {
-                  
                   query.NECElement[query.numNECMapping++] =
                       Element(label, curr, child);
                   query.NECMap[child] = child;
@@ -160,8 +129,6 @@ inline void FindNEC(Graph& query, int u) {
                 } else {
                   query.NECMap[child] = NECChild[p];
                   sizeIter->second += 1;
-                  
-                  
                 }
                 continue;
               }
@@ -187,15 +154,13 @@ inline void ExtractResidualStructures(Graph& query) {
     FindNEC(query, root);
   } else {
     for (int i = 0; i < nQueryVertex; i++) {
-      if (query.core[i] < 2) continue;  
+      if (query.core[i] < 2) continue;
       FindNEC(query, i);
     }
   }
 
   sort(query.NECElement, query.NECElement + query.numNECMapping,
        sortByNECLabel);
-  
-  
 
   int sum;
   int lastLabel;
@@ -209,7 +174,7 @@ inline void ExtractResidualStructures(Graph& query) {
     NECElementOffset.push_back(make_pair(label, NECSetSize));
     query.NECElement[0].sum = sum;
     NECElementOffset.push_back(
-        make_pair(-1, query.numNECMapping));  
+        make_pair(-1, query.numNECMapping));
   } else {
     for (int i = 0; i < query.numNECMapping; i++) {
       Element& elem = query.NECElement[i];
@@ -228,7 +193,7 @@ inline void ExtractResidualStructures(Graph& query) {
           NECElementOffset.push_back(make_pair(label, NECSetSize));
         query.NECElement[NECSetSize++].sum = sum;
         NECElementOffset.push_back(make_pair(
-            -1, query.numNECMapping));  
+            -1, query.numNECMapping));
         continue;
       }
       if (label != lastLabel) {
@@ -238,10 +203,6 @@ inline void ExtractResidualStructures(Graph& query) {
       query.NECElement[NECSetSize++].sum = sum;
     }
   }
-  
-  
-  
-  
 }
 #ifdef NEIGHBOR_LABEL_FREQUENCY
 inline void GenerateNLF(Graph& query) {
@@ -265,12 +226,10 @@ inline void GenerateNLF(Graph& query) {
 }
 #endif
 inline void BuildDAG(Graph& query) {
-  char* uCurr = visitedForQuery;  
-                                  
+  char* uCurr = visitedForQuery;
   memset(uCurr, 0, sizeof(char) * nQueryVertex);
   int* visited =
-      visitedForQueryInt;  
-                           
+      visitedForQueryInt;
   memset(visited, 0, sizeof(int) * nQueryVertex);
 #ifdef NEIGHBOR_LABEL_FREQUENCY
   memset(numNLF, 0, sizeof(int) * nQueryVertex);
@@ -283,10 +242,8 @@ inline void BuildDAG(Graph& query) {
   int startPtr = 0, endPtr = 1, nextEndPtr = 1;
   uSequenceSize = 0;
   visited[root] = 1;
-  
 
   while (true) {
-    
     sort(arrForQuery + startPtr, arrForQuery + endPtr, sortQueryByDegree);
     stable_sort(arrForQuery + startPtr, arrForQuery + endPtr,
                 sortQueryByLabelFrequency);
@@ -296,9 +253,9 @@ inline void BuildDAG(Graph& query) {
       for (int i = query.nbrOffset[currNode]; i < query.nbrOffset[currNode + 1];
            ++i) {
         int childNode = query.nbr[i];
-        if (uCurr[childNode] == 0)  
+        if (uCurr[childNode] == 0)
         {
-          {  
+          {
             DAG_parent_query[childNode][DAG_parent_query_size[childNode]] =
                 currNode;
             DAG_child_query_size[currNode]++;
@@ -318,7 +275,7 @@ inline void BuildDAG(Graph& query) {
             ++childIdx;
           }
         }
-        if (visited[childNode] == 0)  
+        if (visited[childNode] == 0)
         {
           visited[childNode] = 1;
           arrForQuery[nextEndPtr] = childNode;
@@ -377,7 +334,6 @@ inline bool filteringWithDAG(const Graph& query, const Graph& data,
     int s = query.nbrOffset[query_node_cur];
     int d = query.degree[query_node_cur];
 
-    
     for (int idx_node_ngb = s; idx_node_ngb < s + d; idx_node_ngb++) {
       const int query_node_ngb = query.nbr[idx_node_ngb];
       const int color_ngb = query.label[query_node_ngb];
@@ -395,7 +351,6 @@ inline bool filteringWithDAG(const Graph& query, const Graph& data,
         continue;
       }
 
-      
       const CandidateSpace& node_unit_ngb = candSpace[query_node_ngb];
       for (int y = 0; y < node_unit_ngb.size; y++) {
         const int cand_ngb = node_unit_ngb.candidates[y];
@@ -403,18 +358,15 @@ inline bool filteringWithDAG(const Graph& query, const Graph& data,
           vis_adj[cand_ngb] = index_vis_adj;
         }
       }
-
-      
     }
 
-    
     ++index_ngb_existence;
     int nVisitedNeighbor = 0;
     for (int y = 0; y < query.degree[query_node_cur];
-         y++)  
+         y++)
     {
       const int query_node_nbr =
-          query.nbr[query.nbrOffset[query_node_cur] + y];  
+          query.nbr[query.nbrOffset[query_node_cur] + y];
 
       if (filterNgb == parentNgb &&
           orderDAG[query_node_cur] < orderDAG[query_node_nbr]) {
@@ -460,23 +412,19 @@ inline bool filteringWithDAG(const Graph& query, const Graph& data,
       ++nVisitedNeighbor;
     }
 
-    
     CandidateSpace& node_unit_cur = candSpace[query_node_cur];
     int new_size = node_unit_cur.size;
     int x = 0;
     while (x < new_size) {
       const int cand_cur = node_unit_cur.candidates[x];
       bool iSVaildCand = true;
-      
 
-      
       if ((num_ngb_existence[cand_cur][0] != index_ngb_existence ||
            num_ngb_existence[cand_cur][1] != nVisitedNeighbor) &&
           (nVisitedNeighbor != 0)) {
         iSVaildCand = false;
       }
 
-      
       if (iSVaildCand && useNbrSafety) {
 #ifdef HUGE_GRAPH
         int t = 0;
@@ -513,7 +461,6 @@ inline bool filteringWithDAG(const Graph& query, const Graph& data,
         }
 #endif
       }
-      
       if (!iSVaildCand) {
         int y = node_unit_cur.candidates[new_size - 1];
         node_unit_cur.candidates[x] = y;
@@ -530,7 +477,6 @@ inline bool filteringWithDAG(const Graph& query, const Graph& data,
 #endif
 
 inline bool TopDownInitial(const Graph& query, const Graph& data) {
-  
   CandidateSpace& rootUnit = candSpace[root];
   int label = query.label[root];
   int start = data.vertexOffset[label];
@@ -539,13 +485,12 @@ inline bool TopDownInitial(const Graph& query, const Graph& data) {
                 pairHash>::const_iterator iter;
   while (start < end && query.degree[root] > data.degree[data.vertex[start]])
     start++;
-  
   for (int j = start; j < end; j++) {
     if (GetClockNan() > endTime) {
       exceedTimeLimit = true;
       return false;
     }
-    int v = data.vertex[j];  
+    int v = data.vertex[j];
     if (data.core[v] < query.core[root] ||
         data.maxNbrDegree[v] < query.maxNbrDegree[root])
       continue;
@@ -582,31 +527,26 @@ inline bool TopDownInitial(const Graph& query, const Graph& data) {
     if (isAdded) rootUnit.candidates[rootUnit.size++] = v;
   }
   if (rootUnit.size == 0) return false;
-  
   for (int i = 1; i < uSequenceSize; i++) {
-    
-    int currVertex = uSequence[i];  
+    int currVertex = uSequence[i];
     if (query.NECMap[currVertex] != -1 &&
         query.NECMap[currVertex] != currVertex)
       continue;
     int currLabel = query.label[currVertex];
-    char checkVal = 0;  
+    char checkVal = 0;
 
-    
     for (int x = 0; x < DAG_parent_query_size[currVertex]; x++) {
-      int nbr = DAG_parent_query[currVertex][x];  
+      int nbr = DAG_parent_query[currVertex][x];
       CandidateSpace& nbrUnit = candSpace[nbr];
-      
       for (int y = 0; y < nbrUnit.size; y++) {
-        int parentCand = nbrUnit.candidates[y];  
-
+        int parentCand = nbrUnit.candidates[y];
 #ifdef HUGE_GRAPH
         for (long long z = data.nbrOffset[parentCand];
              z < data.nbrOffset[parentCand + 1]; ++z) {
           int canID = data.nbr[z];
           if (data.label[canID] != currLabel) continue;
           if (isVisited[canID] == checkVal) {
-            isVisited[canID]++;  
+            isVisited[canID]++;
             if (checkVal == 0) arrayToClean[toCleanIndex++] = canID;
           }
         }
@@ -617,26 +557,23 @@ inline bool TopDownInitial(const Graph& query, const Graph& data) {
              z < iter->second.first + iter->second.second; ++z) {
           int canID = data.nbr[z];
           if (isVisited[canID] == checkVal) {
-            isVisited[canID]++;  
+            isVisited[canID]++;
             if (checkVal == 0) arrayToClean[toCleanIndex++] = canID;
           }
         }
 #endif
       }
-      checkVal++;  
+      checkVal++;
     }
-    
     CandidateSpace& currSet = candSpace[currVertex];
     int candIndex = 0;
     for (int checkIndex = 0; checkIndex < toCleanIndex; checkIndex++) {
-      int canID = arrayToClean[checkIndex];  
+      int canID = arrayToClean[checkIndex];
       if (isVisited[canID] == checkVal) {
-        
         if (data.degree[canID] < query.degree[currVertex] ||
             data.core[canID] < query.core[currVertex] ||
             data.maxNbrDegree[canID] < query.maxNbrDegree[currVertex])
           continue;
-        
         char isAdded = 1;
 #ifdef NEIGHBOR_LABEL_FREQUENCY
         const unordered_map<int, int>& dataNLF = data.NLF[canID];
@@ -670,7 +607,6 @@ inline bool TopDownInitial(const Graph& query, const Graph& data) {
           }
         }
 #endif
-        
         if (isAdded) {
           currSet.candidates[candIndex] = canID;
           candIndex++;
@@ -678,30 +614,11 @@ inline bool TopDownInitial(const Graph& query, const Graph& data) {
       }
     }
     currSet.size = candIndex;
-    
     while (toCleanIndex != 0) isVisited[arrayToClean[--toCleanIndex]] = 0;
     if (currSet.size == 0) return false;
-  }  
+  }
   return true;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 const int* const* injectedCandidates = nullptr;
 const int* injectedCandidateSizes = nullptr;
@@ -723,24 +640,18 @@ inline bool InjectCandidateSets(const Graph& query) {
 inline bool BottomUp(const Graph& query, const Graph& data) {
   unordered_map<pair<int, int>, pair<number_type, number_type>,
                 pairHash>::const_iterator iter;
-  
   for (int i = uSequenceSize - 1; i >= 0; --i) {
-    int currVertex = uSequence[i];  
-    
+    int currVertex = uSequence[i];
     if (DAG_child_query_size[currVertex] == 0) continue;
     int currLabel = query.label[currVertex];
-    char checkVal = 0;  
-    
+    char checkVal = 0;
     for (int x = query.nbrOffset[currVertex];
          x < query.nbrOffset[currVertex + 1]; x++) {
-      int nbr = query.nbr[x];  
+      int nbr = query.nbr[x];
       CandidateSpace& nbrSet = candSpace[nbr];
-      
       if (query.NECMap[nbr] != -1 && query.NECMap[nbr] != nbr) continue;
-      
       for (int y = 0; y < nbrSet.size; y++) {
-        int childCand = nbrSet.candidates[y];  
-
+        int childCand = nbrSet.candidates[y];
 #ifdef HUGE_GRAPH
         for (long long z = data.nbrOffset[childCand];
              z < data.nbrOffset[childCand + 1]; ++z)
@@ -751,7 +662,7 @@ inline bool BottomUp(const Graph& query, const Graph& data) {
              z < iter->second.first + iter->second.second; ++z)
 #endif
         {
-          int canID = data.nbr[z];  
+          int canID = data.nbr[z];
 #ifdef HUGE_GRAPH
           if (data.label[canID] != currLabel) continue;
 #endif
@@ -761,51 +672,43 @@ inline bool BottomUp(const Graph& query, const Graph& data) {
           }
         }
       }
-      checkVal++;  
+      checkVal++;
     }
-    
     CandidateSpace& currSet = candSpace[currVertex];
     for (int candIndex = 0; candIndex < currSet.size; candIndex++) {
-      int canID = currSet.candidates[candIndex];  
-      
+      int canID = currSet.candidates[candIndex];
       if (isVisited[canID] != checkVal) {
         currSet.candidates[candIndex] = currSet.candidates[--currSet.size];
         --candIndex;
       }
     }
-    
     while (toCleanIndex != 0) isVisited[arrayToClean[--toCleanIndex]] = 0;
     if (currSet.size == 0) return false;
-  }  
+  }
   return true;
 }
 
 inline bool TopDown(const Graph& query, const Graph& data) {
   unordered_map<pair<int, int>, pair<number_type, number_type>,
                 pairHash>::const_iterator iter;
-  
   for (int i = 1; i < uSequenceSize; i++) {
-    
-    int currVertex = uSequence[i];  
+    int currVertex = uSequence[i];
     if (query.NECMap[currVertex] != -1 &&
         query.NECMap[currVertex] != currVertex)
       continue;
     int currLabel = query.label[currVertex];
-    char checkVal = 0;  
-    
+    char checkVal = 0;
     for (int x = query.nbrOffset[currVertex];
          x < query.nbrOffset[currVertex + 1]; x++) {
-      int nbr = query.nbr[x];  
+      int nbr = query.nbr[x];
       CandidateSpace& nbrUnit = candSpace[nbr];
       if (query.NECMap[nbr] != -1 && query.NECMap[nbr] != nbr) continue;
-      
       for (int y = 0; y < nbrUnit.size; y++) {
-        int parentCand = nbrUnit.candidates[y];  
-
+        int parentCand = nbrUnit.candidates[y];
 #ifdef HUGE_GRAPH
         for (long long z = data.nbrOffset[parentCand];
              z < data.nbrOffset[parentCand + 1]; ++z) {
-          int canID = data.nbr[z];  
+          int canID = data.nbr[z];
           if (data.label[canID] != currLabel) continue;
           if (isVisited[canID] == checkVal) {
             isVisited[canID]++;
@@ -817,7 +720,7 @@ inline bool TopDown(const Graph& query, const Graph& data) {
         if (iter == data.labelToNbrOffset.end()) continue;
         for (int z = iter->second.first;
              z < iter->second.first + iter->second.second; ++z) {
-          int canID = data.nbr[z];  
+          int canID = data.nbr[z];
           if (isVisited[canID] == checkVal) {
             isVisited[canID]++;
             if (checkVal == 0) arrayToClean[toCleanIndex++] = canID;
@@ -825,22 +728,19 @@ inline bool TopDown(const Graph& query, const Graph& data) {
         }
 #endif
       }
-      checkVal++;  
+      checkVal++;
     }
-    
     CandidateSpace& currSet = candSpace[currVertex];
     for (int candIndex = 0; candIndex < currSet.size; candIndex++) {
-      int canID = currSet.candidates[candIndex];  
-      
+      int canID = currSet.candidates[candIndex];
       if (isVisited[canID] != checkVal) {
         currSet.candidates[candIndex] = currSet.candidates[--currSet.size];
         --candIndex;
       }
     }
-    
     while (toCleanIndex != 0) isVisited[arrayToClean[--toCleanIndex]] = 0;
     if (currSet.size == 0) return false;
-  }  
+  }
   return true;
 }
 
@@ -848,19 +748,16 @@ inline bool ConstructAdjacencyList(const Graph& query, const Graph& data,
                                    bool filter) {
   unordered_map<pair<int, int>, pair<number_type, number_type>,
                 pairHash>::const_iterator iter;
-  
   for (int i = uSequenceSize - 1; i >= 0; --i) {
     if (GetClockNan() > endTime) {
       exceedTimeLimit = true;
       return false;
     }
-    int u = uSequence[i];  
+    int u = uSequence[i];
     int currLabel = query.label[u];
     if (query.NECMap[u] != -1 && query.NECMap[u] != u) continue;
     CandidateSpace& currSet = candSpace[u];
-    
     if (filter) {
-      
       for (int vPos = 0; vPos < currSet.size; ++vPos) {
         int currCand = currSet.candidates[vPos];
         if (isVisited[currCand] == 0) {
@@ -869,25 +766,17 @@ inline bool ConstructAdjacencyList(const Graph& query, const Graph& data,
           ++cntLabel[currLabel];
         }
       }
-      
     }
-    
 
-    
-    
     for (int vPos = 0; vPos < currSet.size; ++vPos) {
       candToPos[currSet.candidates[vPos]] = vPos;
     }
-    
     for (int unPos = 0; unPos < DAG_ngb_query_size[u]; ++unPos) {
-      int un = DAG_ngb_query[u][unPos];  
+      int un = DAG_ngb_query[u][unPos];
       CandidateSpace& nbrSet = candSpace[un];
       int uPos = DAG_ngb_query_ngb_index[u][unPos];
 
-      
       if (query.NECMap[un] != -1 && query.NECMap[un] != un) continue;
-
-
 #ifdef N_OPTIMIZATION
 #else
       if (nbrSet.nParentCand[uPos] < currSet.size) {
@@ -911,16 +800,12 @@ inline bool ConstructAdjacencyList(const Graph& query, const Graph& data,
             new int[data.degree[currSet.candidates[vPos]]];
       }
 #endif
-      
-      
       for (int vnPos = 0; vnPos < nbrSet.size; ++vnPos) {
         int vn = nbrSet.candidates[vnPos];
-
 #ifdef HUGE_GRAPH
         for (long long z = data.nbrOffset[vn]; z < data.nbrOffset[vn + 1];
              ++z) {
-          
-          int v = data.nbr[z];  
+          int v = data.nbr[z];
           if (data.label[v] != currLabel) continue;
           int vPos = candToPos[v];
           if (vPos < 0) continue;
@@ -931,8 +816,7 @@ inline bool ConstructAdjacencyList(const Graph& query, const Graph& data,
         if (iter == data.labelToNbrOffset.end()) continue;
         for (int z = iter->second.first;
              z < iter->second.first + iter->second.second; ++z) {
-          
-          int v = data.nbr[z];  
+          int v = data.nbr[z];
           int vPos = candToPos[v];
           if (vPos < 0) continue;
           nbrSet.adjacent[uPos][vPos][nbrSet.nAdjacent[uPos][vPos]++] = vnPos;
@@ -940,20 +824,17 @@ inline bool ConstructAdjacencyList(const Graph& query, const Graph& data,
 #endif
       }
     }
-    
     for (int vPos = 0; vPos < currSet.size; ++vPos) {
       candToPos[currSet.candidates[vPos]] = -1;
     }
   }
   if (filter) {
-    
     while (toCleanIndex != 0) isVisited[arrayToClean[--toCleanIndex]] = 0;
     for (unordered_map<int, int>::const_iterator it =
              query.labelFrequency.begin();
          it != query.labelFrequency.end(); ++it) {
       if (cntLabel[it->first] < it->second) return false;
     }
-    
   }
   return true;
 }
@@ -991,15 +872,6 @@ inline pair<int, int> computeNeighborPositionRange(int arr[], int uPos, int nbr,
   for (int j = low; j < high; ++j) {
     int* adjList = candSpace[nbr].adjacent[uPos][arr[j]];
     int nAdj = candSpace[nbr].nAdjacent[uPos][arr[j]];
-    
-    
-    
-    
-    
-    
-    
-    
-    
     if (nAdj == 0) continue;
     if (adjList[0] < minVal) minVal = adjList[0];
     if (adjList[nAdj - 1] > maxVal) maxVal = adjList[nAdj - 1];
@@ -1096,7 +968,6 @@ inline void GetCell(const Graph& query, int u, int d, int* extCand,
           currSet.cellVertex[currSet.nCellVertex++] = candArray[candOffset[j]];
           continue;
         }
-
 #ifdef CELL_COMPUTATION_OPT
         pair<int, int> p = computeNeighborPositionRange(
             candArray, uPos, nbr, candOffset[j], candOffset[j + 1]);
@@ -1107,11 +978,9 @@ inline void GetCell(const Graph& query, int u, int d, int* extCand,
                        candOffset[j + 1]);
 #endif
       }
-      
       sort(candOffset, candOffset + nCandOffset);
     }
   }
-  
   for (int j = 0; j < nCandOffset - 1; ++j) {
     if (candOffset[j + 1] - candOffset[j] == 1) {
       if (currSet.cell[candArray[candOffset[j]]] < 0)
@@ -1176,9 +1045,6 @@ inline void GetCell(const Graph& query, int u, int d, int* extCand,
     } else {
       currID = uIter->second;
     }
-    
-    
-    
     delete a;
     for (int k = candOffset[j]; k < candOffset[j + 1]; ++k) {
       if (currSet.cell[candArray[k]] < 0)
@@ -1283,51 +1149,43 @@ inline void GetEquivalence(Stack& retE) {
   cout << endl;
 #endif
 }
-#endif  
+#endif
 
 inline bool BFS_MM() {
-  
-   
-
-
-
-
   int* queue = arrayToClean;
-  int queueStart = 0;  
-  int queueEnd = 0;    
+  int queueStart = 0;
+  int queueEnd = 0;
   for (int u = 1; u < nodeIndex; u++) {
-    if (pairU[u] == 0)  
+    if (pairU[u] == 0)
     {
       dist[u] = 0;
       queue[queueEnd++] = u;
     } else
       dist[u] = INT_MAX;
   }
-  dist[0] = INT_MAX;  
+  dist[0] = INT_MAX;
   while (queueStart != queueEnd) {
     int u = queue[queueStart];
     queueStart++;
-    if (dist[u] < dist[0])  
+    if (dist[u] < dist[0])
     {
-      int nec = necMapping[u];  
+      int nec = necMapping[u];
       for (int j = 0; j < NECRegionSize[nec]; j++) {
         int v = uCand[nec * maxNumCandidate + j];
         if (dist[pairV[v]] == INT_MAX) {
           dist[pairV[v]] = dist[u] + 1;
-          
-          
           queue[queueEnd++] = pairV[v];
         }
       }
     }
   }
-  return (dist[0] != INT_MAX);  
+  return (dist[0] != INT_MAX);
 }
 
 inline bool DFS_MM(int u) {
-  if (u != 0)  
+  if (u != 0)
   {
-    int nec = necMapping[u];  
+    int nec = necMapping[u];
     for (int j = 0; j < NECRegionSize[nec]; j++) {
       int v = uCand[nec * maxNumCandidate + j];
       if (dist[pairV[v]] == dist[u] + 1)
@@ -1352,13 +1210,10 @@ inline void combine(double& cntEmbedding, mpq_t resultSoFar) {
   mpq_set_d(mpqTmp, cntEmbedding);
   mpq_mul(mpqTmp, mpqTmp, resultSoFar);
   if (mpq_cmp(mpqTmp, nRemainingMatch) > 0)
-    return;  
+    return;
 #else
   if (cntEmbedding * resultSoFar > 0) return;
 #endif
-  
-  
-  
   int maxCand = -1, maxCandSize = 1, maxCandIdx = -1;
   int* localSumNECCand = sumNECCand[labelID];
   int& localSizeSum = nSumNECCand[labelID];
@@ -1371,21 +1226,16 @@ inline void combine(double& cntEmbedding, mpq_t resultSoFar) {
     }
   }
   if (maxCandIdx == -1) {
-    
-    
-    
     double res = 1;
     for (int i = 0; i < NECCountSetSize; i++) {
       if (NECCountSet[i] != localFlagQuery[i]) {
-        
         int rest = NECCountSet[i] - localFlagQuery[i];
         int remainingNECRegionSize = NECRegionSize[i];
-        if (remainingNECRegionSize < rest)  
+        if (remainingNECRegionSize < rest)
           return;
-        if (remainingNECRegionSize == rest)  
+        if (remainingNECRegionSize == rest)
           res *= 1;
         else {
-          
           for (int x = remainingNECRegionSize - rest + 1;
                x <= remainingNECRegionSize; x++)
             res *= x;
@@ -1396,28 +1246,13 @@ inline void combine(double& cntEmbedding, mpq_t resultSoFar) {
     res *= PRE_COMPUTED_PERMUTATION;
     cntEmbedding += res;
     return;
-  }                                       
-  maxCand = localSumNECCand[maxCandIdx];  
+  }
+  maxCand = localSumNECCand[maxCandIdx];
   swapValue(localSumNECCand[localSizeSum - 1],
-            localSumNECCand[maxCandIdx]);  
-  localSizeSum--;                          
+            localSumNECCand[maxCandIdx]);
+  localSizeSum--;
 
-  
-   
-
-
-
-
-
-
-
-
-  
-  
-  
   for (int i = 0; i < vCandIndex[maxCand]; i++) {
-    
-    
     int qNodeIndex = vCandInfo[maxCand][i].first;
     int posInRegion = vCandInfo[maxCand][i].second;
     int regionSize = NECRegionSize[qNodeIndex];
@@ -1435,38 +1270,24 @@ inline void combine(double& cntEmbedding, mpq_t resultSoFar) {
     }
   }
 
-  
-  
   sort(vCandInfo[maxCand].begin(),
        vCandInfo[maxCand].begin() + vCandIndex[maxCand],
        sortByEffectiveCandSize);
-  
   for (int i = 0; i < vCandIndex[maxCand]; i++) {
-    
     pair<int, int> tempP = vCandInfo[maxCand][i];
     int qNodeIndex = tempP.first;
     int posInRegion = tempP.second;
-    
-    
     uCandInfo[qNodeIndex * maxNumCandidate + posInRegion].second = i;
   }
   for (int i = 0; i < vCandIndex[maxCand]; i++) {
-    
     int qNodeIndex = vCandInfo[maxCand][i].first;
     if ((int)localFlagQuery[qNodeIndex] ==
-        NECCountSet[qNodeIndex])  
-                                  
+        NECCountSet[qNodeIndex])
       continue;
     mapTo[maxCand] = nQueryVertex;
-    localFlagQuery[qNodeIndex]++;  
-    
-    
-    
-    
+    localFlagQuery[qNodeIndex]++;
     if (localFlagQuery[qNodeIndex] == NECCountSet[qNodeIndex]) {
-      
       for (int j = 0; j < NECRegionSize[qNodeIndex]; j++) {
-        
         int vNode = uCandInfo[qNodeIndex * maxNumCandidate + j].first;
         vector<pair<int, int>>& vcInfo = vCandInfo[vNode];
         int pos = uCandInfo[qNodeIndex * maxNumCandidate + j].second;
@@ -1481,12 +1302,12 @@ inline void combine(double& cntEmbedding, mpq_t resultSoFar) {
           swapValue(vcInfo[size - 1], vcInfo[pos]);
           vCandIndex[vNode]--;
         }
-      }                                  
-    }                                    
+      }
+    }
     mpq_t recurResult;
     mpq_init(recurResult);
     mpq_set(recurResult, resultSoFar);
-    combine(cntEmbedding, recurResult);  
+    combine(cntEmbedding, recurResult);
     mpq_clear(recurResult);
 #ifdef SUBGRAPH_MATCHING
     mpq_set_d(mpqTmp, cntEmbedding);
@@ -1496,28 +1317,24 @@ inline void combine(double& cntEmbedding, mpq_t resultSoFar) {
     if (cntEmbedding * resultSoFar > 0)
 #endif
     {
-      
       mapTo[maxCand] = -1;
       return;
     }
-    
-    
-    if (localFlagQuery[qNodeIndex] == NECCountSet[qNodeIndex]) {  
+    if (localFlagQuery[qNodeIndex] == NECCountSet[qNodeIndex]) {
       for (int j = 0; j < NECRegionSize[qNodeIndex]; j++) {
         int vNode = uCandInfo[qNodeIndex * maxNumCandidate + j].first;
-        if (vNode == maxCand)  
+        if (vNode == maxCand)
           continue;
-        vCandIndex[vNode]++;  
+        vCandIndex[vNode]++;
       }
     }
-    localFlagQuery[qNodeIndex]--;  
-                                   
+    localFlagQuery[qNodeIndex]--;
   }
   mapTo[maxCand] = -1;
   mpq_t recurResult;
   mpq_init(recurResult);
   mpq_set(recurResult, resultSoFar);
-  combine(cntEmbedding, recurResult);  
+  combine(cntEmbedding, recurResult);
   mpq_clear(recurResult);
 #ifdef SUBGRAPH_MATCHING
   mpq_set_d(mpqTmp, cntEmbedding);
@@ -1527,13 +1344,10 @@ inline void combine(double& cntEmbedding, mpq_t resultSoFar) {
   if (cntEmbedding * resultSoFar > 0)
 #endif
   {
-    
     mapTo[maxCand] = -1;
     return;
   }
-  
 
-  
   for (int i = 0; i < vCandIndex[maxCand]; i++) {
     int qNodeIndex = vCandInfo[maxCand][i].first;
     NECRegionSize[qNodeIndex]++;
@@ -1548,33 +1362,28 @@ inline void CountLeafMatch(const Graph& query, mpq_t matchFound, mpq_t matchResu
 #endif
   mpq_set_d(matchResult, 0);
   int NECSetSize = NECElementOffset.size() -
-                   1;  
+                   1;
   int can, uniqueUCandCounter,
-      sumNEC;  
+      sumNEC;
   int uCandCounter, sumCand;
-  memset(necMapping, -1, sizeof(int) * (nQueryVertex + 1));  
+  memset(necMapping, -1, sizeof(int) * (nQueryVertex + 1));
   leafCandIndex = 0;
-  
-  
-  
   for (int i = 0; i < NECSetSize; i++) {
     if (GetClockNan() > endTime) {
       exceedTimeLimit = true;
       return;
     }
-    
     int c, d, loc;
-    int start = NECElementOffset[i].second;    
-    int end = NECElementOffset[i + 1].second;  
+    int start = NECElementOffset[i].second;
+    int end = NECElementOffset[i + 1].second;
     sumNEC = 0;
     sumCand = 0;
     for (int j = start; j < end; j++) {
-      
       int parentID = query.NECElement[j].parentID;
       int NECNum = query.NECElement[j].sum;
       int uR = query.NECElement[j].representative;
       sumNEC += NECNum;
-      uCandCounter = 0;  
+      uCandCounter = 0;
       int parentPos = candPos[parentID];
       CandidateSpace& unit = candSpace[uR];
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
@@ -1623,29 +1432,25 @@ inline void CountLeafMatch(const Graph& query, mpq_t matchFound, mpq_t matchResu
     }
     if (sumCand < sumNEC) return;
   }
-  
   mpq_set_d(matchResult, 1);
-  for (int i = 0; i < NECSetSize; i++) {       
-    int start = NECElementOffset[i].second;    
-    int end = NECElementOffset[i + 1].second;  
-    int label = NECElementOffset[i].first;     
-    
+  for (int i = 0; i < NECSetSize; i++) {
+    int start = NECElementOffset[i].second;
+    int end = NECElementOffset[i + 1].second;
+    int label = NECElementOffset[i].first;
     posSumNECCand = 1;
-    
     uniqueUCandCounter = 0;
     sumNEC = 0;
     sumCand = 0;
-    nodeIndex = 1;  
+    nodeIndex = 1;
     int* localSumNECCand = sumNECCand[label];
     for (int j = start; j < end; j++) {
-      
       int parentID = query.NECElement[j].parentID;
       int NECNum = query.NECElement[j].sum;
       int uR = query.NECElement[j].representative;
       sumNEC += NECNum;
-      for (int mm = 0; mm < NECNum; mm++)  
+      for (int mm = 0; mm < NECNum; mm++)
         necMapping[nodeIndex++] = j;
-      uCandCounter = 0;  
+      uCandCounter = 0;
       int parentPos = candPos[parentID];
       CandidateSpace& unit = candSpace[uR];
       int startPos = leafCandIndex;
@@ -1653,49 +1458,40 @@ inline void CountLeafMatch(const Graph& query, mpq_t matchFound, mpq_t matchResu
         int can = unit.candidates[unit.adjacent[0][parentPos][it]];
         if (mapTo[can] < 0) {
           if (flagSumNECCand[can] ==
-              -1) {  
+              -1) {
             flagSumNECCand[can] =
-                posSumNECCand;  
-                                
+                posSumNECCand;
             localSumNECCand[posSumNECCand++] =
-                can;  
-                      
+                can;
             uniqueUCandCounter++;
           }
           uCand[j * maxNumCandidate + uCandCounter] =
-              flagSumNECCand[can];  
+              flagSumNECCand[can];
           uCandCounter++;
           leafCand[leafCandIndex++] =
-              can;  
+              can;
         }
       }
       leafCandInfo[j] = make_pair(startPos, uCandCounter);
-      NECRegionSize[j] = uCandCounter;  
-                                        
+      NECRegionSize[j] = uCandCounter;
       sumCand += uCandCounter;
-      nSumNECCand[label] = posSumNECCand;  
+      nSumNECCand[label] = posSumNECCand;
     }
     if (uniqueUCandCounter < sumNEC) {
-      
-      
-      for (int i = 1; i < posSumNECCand; i++)  
+      for (int i = 1; i < posSumNECCand; i++)
         flagSumNECCand[localSumNECCand[i]] = -1;
       mpq_set_d(matchResult, 0);
       return;
     }
-    
-    
-    for (int i = 1; i < posSumNECCand; i++)  
+    for (int i = 1; i < posSumNECCand; i++)
       flagSumNECCand[localSumNECCand[i]] = -1;
-    
-    
-    memset(pairU, NULL, sizeof(int) * nQueryVertex);  
+    memset(pairU, NULL, sizeof(int) * nQueryVertex);
 #ifdef SUBGRAPH_MATCHING
     memset(pairV, NULL,
-           sizeof(int) * maxNumCandidate);  
+           sizeof(int) * maxNumCandidate);
 #else
     memset(pairV, NULL,
-           sizeof(int) * currG->nVertex);  
+           sizeof(int) * currG->nVertex);
 #endif
     int matching = 0;
     while (BFS_MM()) {
@@ -1707,150 +1503,109 @@ inline void CountLeafMatch(const Graph& query, mpq_t matchFound, mpq_t matchResu
       mpq_set_d(matchResult, 0);
       return;
     }
-    
     NECRank[i] = make_pair(i, make_pair(sumNEC, sumCand));
   }
   sort(NECRank, NECRank + NECSetSize, sortLLCNode);
-  
-  for (int i = 0; i < NECSetSize; i++) {  
+  for (int i = 0; i < NECSetSize; i++) {
 #ifdef SUBGRAPH_MATCHING
     if (mpq_cmp(matchResult, nRemainingMatch) > 0) continue;
 #else
     if (mpq_cmp_ui(matchResult, 0, 0) > 0) continue;
 #endif
     double cntLocalMatchLabel = 0;
-    int posElem = NECRank[i].first;  
-                                     
+    int posElem = NECRank[i].first;
     int nodeSum =
-        NECRank[i].second.first;  
+        NECRank[i].second.first;
     labelID = NECElementOffset[posElem].first;
     if (nodeSum == 1) {
-      
-      
       cntLocalMatchLabel = (long long)NECRank[i].second.second;
       if (cntLocalMatchLabel == 0) {
         mpq_set_d(matchResult, 0);
         return;
       }
-    } else {  
-              
+    } else {
       memset(localFlagQuery, 0, sizeof(char) * nQueryVertex);
-      posSumNECCand = 1;  
-                          
+      posSumNECCand = 1;
       int start = NECElementOffset[posElem].second;
       int end = NECElementOffset[posElem + 1].second;
-      int localNECSize = end - start;  
-      
-      
+      int localNECSize = end - start;
       for (int j = start, x = 0; j < end; j++, x++)
         vNECCount[x] = make_pair(j, query.NECElement[j].sum);
       sort(vNECCount, vNECCount + localNECSize, sortBySecondElement);
       int* toCleanVCandIndex =
-          arrayToClean;  
-                         
+          arrayToClean;
       NECCountSetSize = localNECSize;
       int idxToCleanVCandIndex = 0;
-      
-      
       for (int j = 0; j < localNECSize; j++) {
         int necIndex = vNECCount[j].first;
         int necCount = vNECCount[j].second;
-        NECCountSet[j] = necCount;  
-                                    
+        NECCountSet[j] = necCount;
         uCandCounter = 0;
         pair<int, int> tempP = leafCandInfo[necIndex];
         for (int x = tempP.first; x < tempP.first + tempP.second; x++) {
           can = leafCand[x];
           int temp =
-              vCandIndex[can];  
-          
-          
-          
+              vCandIndex[can];
           vCandInfo[can][temp] = make_pair(
-              j, uCandCounter);  
-                                 
-          
-          
-          
+              j, uCandCounter);
           uCandInfo[j * maxNumCandidate + uCandCounter] = make_pair(can, temp);
-          if (temp == 0)  
+          if (temp == 0)
             toCleanVCandIndex[idxToCleanVCandIndex++] = can;
-          vCandIndex[can]++;  
-                              
-          uCandCounter++;     
-                              
+          vCandIndex[can]++;
+          uCandCounter++;
         }
-        
-        
         NECRegionSize[j] = uCandCounter;
-      }  
+      }
 
-      
-      
       PRE_COMPUTED_PERMUTATION = 1;
       for (int i = 0; i < NECCountSetSize; i++)
         PRE_COMPUTED_PERMUTATION *= factorization(NECCountSet[i]);
       int* mappedDataVertex = flagSumNECCand;
       int posMappedDataVertex = 0;
-      
-      
       int found = 1;
       while (found > 0) {
-        
         found = 0;
-        
-        
         for (int i = 0; i < NECCountSetSize; i++) {
           if (NECRegionSize[i] != 0 && NECCountSet[i] > NECRegionSize[i]) {
             while (posMappedDataVertex != 0) {
               mapTo[mappedDataVertex[--posMappedDataVertex]] = -1;
               mappedDataVertex[posMappedDataVertex] = -1;
             }
-            while (idxToCleanVCandIndex != 0)  
+            while (idxToCleanVCandIndex != 0)
               vCandIndex[toCleanVCandIndex[--idxToCleanVCandIndex]] = 0;
             mpq_set_d(matchResult, 0);
             return;
           }
-          
           if (NECCountSet[i] == NECRegionSize[i]) {
             found++;
             localFlagQuery[i] =
-                NECCountSet[i];  
-            
+                NECCountSet[i];
             for (int j = 0; j < NECRegionSize[i]; j++) {
               int vNode = uCandInfo[i * maxNumCandidate + j]
-                              .first;       
-              mapTo[vNode] = nQueryVertex;  
+                              .first;
+              mapTo[vNode] = nQueryVertex;
               mappedDataVertex[posMappedDataVertex++] =
-                  vNode;  
-              
+                  vNode;
               for (int x = 0; x < vCandIndex[vNode];
-                   x++) {  
+                   x++) {
                 int qNodeIndex =
                     vCandInfo[vNode][x]
-                        .first;  
+                        .first;
                 if (qNodeIndex == i) continue;
-                
-                
                 int posInRegion = vCandInfo[vNode][x].second;
                 int regionSize = NECRegionSize[qNodeIndex];
                 if (posInRegion ==
                     regionSize -
-                        1)  
-                  NECRegionSize[qNodeIndex]--;  
-                                                
-                                                
+                        1)
+                  NECRegionSize[qNodeIndex]--;
                 else if (posInRegion < regionSize - 1) {
-                  
-                  
-                  
                   pair<int, int>& tempP =
                       uCandInfo[qNodeIndex * maxNumCandidate + regionSize - 1];
                   int lastCand = tempP.first;
                   int lastPos = tempP.second;
                   swapValue(tempP,
                             uCandInfo[qNodeIndex * maxNumCandidate +
-                                      posInRegion]);  
+                                      posInRegion]);
                   vCandInfo[vNode][x].second = regionSize - 1;
                   vCandInfo[lastCand][lastPos].second = posInRegion;
                   NECRegionSize[qNodeIndex]--;
@@ -1860,36 +1615,34 @@ inline void CountLeafMatch(const Graph& query, mpq_t matchFound, mpq_t matchResu
                     mapTo[mappedDataVertex[--posMappedDataVertex]] = -1;
                     mappedDataVertex[posMappedDataVertex] = -1;
                   }
-                  while (idxToCleanVCandIndex != 0)  
+                  while (idxToCleanVCandIndex != 0)
                     vCandIndex[toCleanVCandIndex[--idxToCleanVCandIndex]] = 0;
                   mpq_set_d(matchResult, 0);
                   return;
                 }
-              }  
-            }    
+              }
+            }
             NECRegionSize[i] = 0;
-          }  
-        }    
-      }      
-      
+          }
+        }
+      }
       mpq_t recurResult;
       mpq_init(recurResult);
       mpq_set(recurResult, matchResult);
       combine(cntLocalMatchLabel, recurResult);
       mpq_clear(recurResult);
 
-      
       while (posMappedDataVertex != 0) {
         mapTo[mappedDataVertex[--posMappedDataVertex]] = -1;
         mappedDataVertex[posMappedDataVertex] = -1;
       }
-      while (idxToCleanVCandIndex != 0)  
+      while (idxToCleanVCandIndex != 0)
         vCandIndex[toCleanVCandIndex[--idxToCleanVCandIndex]] = 0;
       if (cntLocalMatchLabel == 0) {
         mpq_set_d(matchResult, 0);
         return;
       }
-    }  
+    }
     mpq_set_d(mpqTmp, cntLocalMatchLabel);
     mpq_mul(matchResult, matchResult, mpqTmp);
   }
@@ -1918,7 +1671,6 @@ void conflictClass(int uCurr, int uID, int depth) {
 struct dynamicDAG_ancestors {
  private:
   uint64_t dag_ancestors[MAX_NUM_VERTEX][MAX_NUM_VERTEX][MAX_NUM_VERTEX];
-  
  public:
   void clear(int root) {
     fill(dag_ancestors[root][0], dag_ancestors[root][0] + FAILING_SET_SIZE,
@@ -2190,7 +1942,7 @@ void updateExtendableRoot(const Graph& query, int ri, int u, int depth = 1) {
 #endif
       }
     }
-  }  
+  }
 }
 
 bool updateExtendableU(const Graph& query, int u, int depth, const int uPos,
@@ -2227,7 +1979,7 @@ bool updateExtendableU(const Graph& query, int u, int depth, const int uPos,
 #ifdef MAPPING_FUNCTION_LOG
         printf("[%d] U = U u {u%d}!\n", depth, uC);
 #endif
-      }  
+      }
 #ifdef MAPPING_FUNCTION_LOG
       printf("[%d] 4f. Flag = false\n", depth);
 #endif
@@ -2466,7 +2218,6 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
     if (findAllEmbeddings(dataGraphID)) {
       break;
     }
-    
     ++rootE.addressPos;
     int rootCand = candSpace[root].candidates[ri];
 #ifdef MAPPING_FUNCTION_LOG
@@ -2509,27 +2260,22 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
     }
 #endif
     mapTo[rootCand] = root;
-    currMapping[0] = rootCand;  
+    currMapping[0] = rootCand;
     candPos[root] = ri;
     char backtrack = 0;
 #ifdef MAPPING_FUNCTION_LOG
     gmp_printf("[0] 3(R). M[u%d]: v%d, Mark v%d as visited (%Qd matches)\n", root,
            rootCand, rootCand, nMatch);
 #endif
-    
-    int depth = 1;  
-                    
-    
+    int depth = 1;
     updateExtendableRoot(query, ri, root);
     while (true) {
       if (GetClockNan() > endTime) {
         exceedTimeLimit = true;
         return;
       }
-      if (depth == 0) break;  
+      if (depth == 0) break;
       if (depth == query.nNonLeaf) {
-
-
 #ifdef MAPPING_FUNCTION_LOG
         printf(
             "Found a partial embedding of non-leaves: N(non-leaves) = %d, "
@@ -2585,9 +2331,8 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
             element[depth].failingSet[x] = ~0ULL;
         }
         continue;
-      }  
+      }
       currE = &element[depth];
-      
       if (currE->address == NULL) {
         ++recursiveCallCount;
         ++recursiveCallCountPerGraph;
@@ -2622,16 +2367,16 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
               updateFailingSet(depth, isRedundant);
             }
             updateReleaseQueryVer(uCurr, depth);
-          }         
-          --depth;  
+          }
+          --depth;
           continue;
-        }  
+        }
         currE->addressPos = 0;
-      } else  
+      } else
       {
         uCurr = currE->vertex;
         currSet = &candSpace[uCurr];
-        currE->addressPos++;  
+        currE->addressPos++;
 
 #if defined(SUBGRAPH_MATCHING) && defined(MULTIPLE_QUERIES)
         quotient = recursiveCallCount >> 27;
@@ -2668,18 +2413,14 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
             moveUpFailingSet(higherE, depth);
           }
           continue;
-        }  
-      }    
-      backtrack = 0;  
-                      
+        }
+      }
+      backtrack = 0;
       while (true) {
         if (GetClockNan() > endTime) {
           exceedTimeLimit = true;
           return;
         }
-
-
-
 #ifdef SUBGRAPH_MATCHING
 #else
         if (answer[dataGraphID]) {
@@ -2689,7 +2430,7 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
               for (int x = 0; x < FAILING_SET_SIZE; ++x)
                 ancestors[depth][x] = 0;
             }
-            element[depth].address = NULL;  
+            element[depth].address = NULL;
             --depth;
           }
           mapTo[rootCand] = -1;
@@ -2705,7 +2446,7 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
                currE->addressPos, currE->addressSize, uCurr);
 #endif
 
-        if (mapTo[vID] < 0)  
+        if (mapTo[vID] < 0)
         {
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
           int cellID = currSet->cell[uPos];
@@ -2733,9 +2474,9 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
             continue;
           }
 #endif
-          currMapping[depth] = vID;  
+          currMapping[depth] = vID;
           candPos[uCurr] = uPos;
-          mapTo[vID] = uCurr;  
+          mapTo[vID] = uCurr;
 #ifdef MAPPING_FUNCTION_LOG
           gmp_printf(
               "[%d] 3. If v%d is unvisited, M[u%d]: v%d, Mark v%d as visited "
@@ -2809,8 +2550,6 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
 #endif
           }
 #endif
-          
-          
           if (!updateExtendableU(query, uCurr, depth, uPos, uID, vCID)) {
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
 #ifdef SUBGRAPH_MATCHING
@@ -2823,7 +2562,6 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
             }
 #endif
 #endif
-            
 
             updateReleaseCandidate(depth);
 
@@ -2841,7 +2579,7 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
             }
           }
           break;
-        } else  
+        } else
         {
           uID = mapTo[vID];
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
@@ -2852,15 +2590,14 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
           if (useFailingSet) {
             conflictClass(uCurr, uID, depth);
           }
-          currE->addressPos++;  
+          currE->addressPos++;
           if (currE->addressPos ==
-              currE->addressSize) {  
-                                     
+              currE->addressSize) {
             backtrack = 1;
             break;
           }
         }
-      }  
+      }
 #ifdef SUBGRAPH_MATCHING
 #else
       if (answer[dataGraphID]) break;
@@ -2871,7 +2608,6 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
 #endif
       if (backtrack) {
         backtrack = 0;
-        
         if (useFailingSet) {
           updateFailingSet(depth, isRedundant);
           isRedundant = false;
@@ -2895,14 +2631,13 @@ inline void Backtrack(const Graph& query, const Graph& data, int dataGraphID) {
         if (useFailingSet) {
           moveUpFailingSet(higherE, depth);
         }
-      } else  
+      } else
       {
         depth++;
       }
-    }  
+    }
     reset(depth, ri, rootCand);
-  }  
+  }
 }
-
-}  
-#endif  
+}
+#endif

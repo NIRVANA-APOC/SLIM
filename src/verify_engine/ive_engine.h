@@ -18,7 +18,6 @@
 #include "ive/reordering.h"
 
 namespace slim {
-
 class IveEngine : public EnumerationEngine {
 public:
     explicit IveEngine(const LabeledGraph& data_graph);
@@ -45,7 +44,6 @@ private:
 };
 
 namespace ive_detail {
-
 static_assert(sizeof(ui) == sizeof(VertexId), "IVE ui must match slim::VertexId");
 
 inline std::uint64_t micros_since(std::chrono::high_resolution_clock::time_point start) {
@@ -74,7 +72,6 @@ inline void fill_ive_graph(::Graph& out, const LabeledGraph& graph) {
     out.buildFromArrays(static_cast<ui>(n), static_cast<ui>(graph.num_edges()),
                         offsets.data(), neighbors.data(), labels.data());
 }
-
 }
 
 inline IveEngine::IveEngine(const LabeledGraph& data_graph) : impl_(new Impl) {
@@ -160,5 +157,4 @@ inline EnumerationEngine::Result IveEngine::verify(
     delete[] order;
     return result;
 }
-
 }

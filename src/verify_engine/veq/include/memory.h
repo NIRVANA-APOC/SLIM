@@ -1,15 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
 #ifndef VEQ_MEMORY_H
 #define VEQ_MEMORY_H
 
@@ -17,8 +5,6 @@
 
 #include "structure.h"
 #include <limits>
-
-
 #include "slim_count.h"
 
 using namespace std;
@@ -42,7 +28,6 @@ Stack* currE;
 
 Queue queueFllExt;
 
-
 int nodeIndex = 0;
 int dist[MAX_NUM_VERTEX + 1];
 int* uCand;
@@ -53,28 +38,22 @@ number_type leafCandSize = 0;
 int leafCandIndex = 0;
 vector<int> leafCand;
 pair<int, int>* leafCandInfo;
-int** sumNECCand;  
-int* nSumNECCand;  
-int* vCandIndex;   
-                   
+int** sumNECCand;
+int* nSumNECCand;
+int* vCandIndex;
 int posSumNECCand;
-vector<pair<int, int>>* vCandInfo;  
-pair<int, int>* uCandInfo;          
-
-
-
-int* flagSumNECCand;  
-                      
+vector<pair<int, int>>* vCandInfo;
+pair<int, int>* uCandInfo;
+int* flagSumNECCand;
 
 int* arrayToClean;
 int toCleanIndex = 0;
-char* isVisited;  
-int* candToPos;   
+char* isVisited;
+int* candToPos;
 
 int uSequence[MAX_NUM_VERTEX];
 int uSequenceSize = 0;
 int orderDAG[MAX_NUM_VERTEX];
-
 
 int nCandidate = 0;
 mpq_t nMatch, nCurrMatch, nRemainingMatch;
@@ -168,16 +147,6 @@ inline void Deallocate(Graph& query) {
   delete[] query.isProblemLeaf;
 #endif
 #ifdef N_OPTIMIZATION
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   for (int u = 0; u < nQueryVertex; ++u) {
     for (int k = 0; k < DAG_ngb_query_size[u]; ++k) {
       const int un = DAG_ngb_query[u][k];
@@ -228,7 +197,6 @@ inline void Deallocate(Graph& query) {
     if (useFailingSet) delete[] ancestors[i];
   }
 
-  
   for (int i = 0; i < nQueryVertex; i++) {
 #ifdef NEIGHBOR_LABEL_FREQUENCY
     delete[] NLFArray[i];
@@ -240,7 +208,6 @@ inline void Deallocate(Graph& query) {
     delete[] DAG_ngb_query[i];
   }
 
-  
   for (int u = 0; u < nQueryVertex; ++u) {
     CandidateSpace& currSet = candSpace[u];
     delete[] currSet.candidates;
@@ -248,15 +215,15 @@ inline void Deallocate(Graph& query) {
     for (int k = 0; k < query.maxDegree; ++k) {
       delete[] currSet.nAdjacent[k];
       delete[] currSet.adjacent[k];
-#ifdef N_OPTIMIZATION  
+#ifdef N_OPTIMIZATION
       delete[] currSet.capacity[k];
 #endif
     }
-#ifdef N_OPTIMIZATION  
+#ifdef N_OPTIMIZATION
     delete[] currSet.capacity;
-#else   
+#else
     delete[] currSet.nParentCand;
-#endif  
+#endif
 
     delete[] currSet.nAdjacent;
     delete[] currSet.adjacent;
@@ -285,15 +252,15 @@ inline void AllocateForQueryGraph(Graph& query) {
   FAILING_SET_SIZE = (nQueryVertex + 63) >> 6;
 
   leafCandSize = nQueryVertex * maxNumDataVertex;
-  leafCand.resize(leafCandSize);  
+  leafCand.resize(leafCandSize);
   leafCandInfo = new pair<int, int>[(nUniqueLabel + 1) * nQueryVertex];
   necMapping = new int[nQueryVertex + 1];
-  uCand = new int[nQueryVertex * maxNumCandidate];  
+  uCand = new int[nQueryVertex * maxNumCandidate];
 
   pairU = new int[nQueryVertex + 1];
 
   uCandInfo = new pair<int, int>[nQueryVertex *
-                                 maxNumCandidate];  
+                                 maxNumCandidate];
 
   memset(localFlagQuery, 0, sizeof(char) * nQueryVertex);
 
@@ -320,13 +287,12 @@ inline void AllocateForQueryGraph(Graph& query) {
     element[i].failingSet = new uint64_t[FAILING_SET_SIZE];
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
     element[i].conflictCell = new uint64_t[CELL_SIZE]();
-    element[i].isPruned = new bool[maxNumCandidate]();  
+    element[i].isPruned = new bool[maxNumCandidate]();
     element[i].nPruned = 0;
     element[i].pruned = new int[maxNumCandidate];
 #ifdef SUBGRAPH_MATCHING
     element[i].nonConflictCell = new uint64_t[CELL_SIZE]();
-    element[i].neverVisited = new bool[maxNumCandidate]();  
-                                                            
+    element[i].neverVisited = new bool[maxNumCandidate]();
     element[i].nFoundMatch = new mpq_t[maxNumCandidate];
     for (int lu_i = 0; lu_i < maxNumCandidate; lu_i++) {
       mpq_init(element[i].nFoundMatch[lu_i]);
@@ -339,13 +305,12 @@ inline void AllocateForQueryGraph(Graph& query) {
     element[i].nProblemChild = 0;
 #endif
 #ifdef CANDIDATE_VERTEX_WITH_MAX
-    element[i].isVisited = new bool[maxNumCandidate]();  
+    element[i].isVisited = new bool[maxNumCandidate]();
 #endif
     for (int j = 0; j < MAX_QUERY_DEGREE; j++) iec[i][j] = new int[maxDegree];
     if (useFailingSet) ancestors[i] = new uint64_t[FAILING_SET_SIZE];
   }
 
-  
   for (int i = 0; i < nQueryVertex; i++) {
 #ifdef NEIGHBOR_LABEL_FREQUENCY
     NLFArray[i] = new pair<int, int>[query.degree[i]];
@@ -357,7 +322,6 @@ inline void AllocateForQueryGraph(Graph& query) {
     DAG_ngb_query_ngb_index[i] = new int[query.maxDegree];
   }
 
-  
   for (int u = 0; u < nQueryVertex; ++u) {
     CandidateSpace& currSet = candSpace[u];
     currSet.candidates = new int[maxNumCandidate];
@@ -398,11 +362,6 @@ inline void SetQueryGraphResource(Graph& query) {
 #ifdef MULTIPLE_QUERIES
   lastQuotient = 0;
 #endif
-  
-  
-  
-  
-  
   cellPos.clear();
   cellList.clear();
   cellPos.push_back(0);
@@ -421,9 +380,7 @@ inline void SetQueryGraphResource(Graph& query) {
   }
 }
 
-
 inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
-  
   nodeIndex = 0;
   leafCandSize = 0;
   leafCandIndex = 0;
@@ -431,17 +388,14 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
   nCandidate = 0;
   recursiveCallCount = 0;
 
-  
   globalCellID = 1;
   maxNumCandidate = 0;
   maxDegree = 0;
   maxNumDataVertex = 0;
   nQueryVertex = 0;
 
-  
   labelID = -1;
   FAILING_SET_SIZE = ((MAX_NUM_VERTEX + 63) >> 6);
-  
   on = false;
   index_vis_color = 0;
   index_set_color = 0;
@@ -450,7 +404,6 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
   s1 = 0;
   s2 = 0;
 
-  
   leafCand.clear();
   delete[] leafCandInfo;
   delete[] necMapping;
@@ -469,7 +422,6 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
     if (useFailingSet) delete[] ancestors[i];
   }
 
-  
   for (int i = 0; i < nQueryVertex; i++) {
     delete[] DAG_parent_query[i];
   }
@@ -478,7 +430,6 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
     delete[] DAG_ngb_query[i];
   }
 
-  
   for (int u = 0; u < nQueryVertex; ++u) {
     CandidateSpace& currSet = candSpace[u];
     delete[] currSet.candidates;
@@ -504,6 +455,5 @@ inline void initialize(vector<Graph*>& dataGraph, vector<Graph*>& queryGraph) {
   dataGraph.clear();
   queryGraph.clear();
 }
-
-}  
-#endif  
+}
+#endif

@@ -12,7 +12,6 @@
 
 namespace slim {
 namespace {
-
 bool is_field_separator(char c) {
     return c == ' ' || c == '\t' || c == '\r' || c == '\f' || c == '\v';
 }
@@ -142,7 +141,6 @@ std::string read_whole_file(const std::string& path) {
     }
     return buffer;
 }
-
 }
 
 LabeledGraph read_graph(const std::string& path) {
@@ -280,5 +278,4 @@ LabeledGraph read_graph(const std::string& path) {
     }
     return LabeledGraph(num_vertices, edges, labels);
 }
-
 }

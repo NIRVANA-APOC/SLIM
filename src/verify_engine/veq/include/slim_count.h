@@ -1,41 +1,11 @@
 #ifndef VEQ_SLIM_COUNT_H
 #define VEQ_SLIM_COUNT_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <cstdint>
 #include <cstdio>
 #include <limits>
 
 namespace veq_slim_count {
-
 struct count_value {
   long long value;
 };
@@ -63,22 +33,18 @@ inline long long mul(long long a, long long b) {
                                 : std::numeric_limits<long long>::max();
   return r;
 }
-
-}  
+}
 
 typedef veq_slim_count::count_value mpq_struct;
-typedef mpq_struct mpq_t[1];  
+typedef mpq_struct mpq_t[1];
 typedef veq_slim_count::count_value mpz_struct;
-typedef mpz_struct mpz_t[1];  
+typedef mpz_struct mpz_t[1];
 
 inline void mpq_init(mpq_t q) { q->value = 0; }
 inline void mpq_clear(mpq_t) {}
 inline void mpq_set(mpq_t out, mpq_t in) { out->value = in->value; }
 
 inline void mpq_set_d(mpq_t out, double d) {
-  
-  
-  
   if (d >= static_cast<double>(std::numeric_limits<long long>::max())) {
     out->value = std::numeric_limits<long long>::max();
     return;
@@ -123,4 +89,4 @@ inline int gmp_printf(const char*, Args&&...) {
   return 0;
 }
 
-#endif  
+#endif

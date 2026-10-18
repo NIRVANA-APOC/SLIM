@@ -3,7 +3,6 @@
 #include <stdexcept>
 
 namespace slim {
-
 void SlimConfig::validate() const {
     if (!(alpha > 0.0)) {
         throw std::invalid_argument("alpha must be positive");
@@ -18,5 +17,4 @@ void SlimConfig::validate() const {
         throw std::invalid_argument("budget_ratio must be >= 1");
     }
 }
-
 }

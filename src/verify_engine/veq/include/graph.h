@@ -1,11 +1,3 @@
-
-
-
-
-
-
-
-
 #ifndef VEQ_GRAPH_H
 #define VEQ_GRAPH_H
 
@@ -64,16 +56,12 @@ class Graph {
 #endif
   number_type* nbrOffset = nullptr;
   int* degree = nullptr;
-  
-  
-  
   int* vertex = nullptr;
   int* vertexOffset = nullptr;
   int* maxNbrDegree = nullptr;
 #ifdef NEIGHBOR_LABEL_FREQUENCY
   unordered_map<int, int>* NLF = nullptr;
 #else
-  
   uint64_t* NLF = nullptr;
 #endif
   unordered_map<int, int> labelFrequency;
@@ -82,13 +70,10 @@ class Graph {
   unordered_map<pair<int, int>, pair<number_type, number_type>, pairHash>
       labelToNbrOffset;
 #endif
-  
 
-  
   int mostFrequentLabelID = 0;
   int maxNumSameLabelVertex = 0;
 
-  
   int nNonLeaf = 0;
   int* core = nullptr;
   int* NECMapping = nullptr;
@@ -98,7 +83,6 @@ class Graph {
 #ifdef LEAF_ADAPTIVE_MATCHING
   bool* isProblemLeaf = nullptr;
 #endif
-  
   bool fail = 0;
 
   Graph() {
@@ -115,9 +99,8 @@ class Graph {
     nbrOffset = nullptr;
     core = nullptr;
     degree = nullptr;
-    vertex = nullptr;        
-    vertexOffset = nullptr;  
-                             
+    vertex = nullptr;
+    vertexOffset = nullptr;
     maxNbrDegree = nullptr;
 #ifdef NEIGHBOR_LABEL_FREQUENCY
 #else
@@ -151,8 +134,6 @@ class Graph {
   inline void sortNeighbors() {
     int prev, curr;
     number_type currCnt, currIndex;
-    
-    
     vertexOffset = new int[nUniqueLabel + 1]();
 
 #ifdef HUGE_GRAPH
@@ -206,7 +187,6 @@ class Graph {
     }
 #endif
 
-    
     curr = vertexOffset[0];
     vertexOffset[0] = 0;
     for (int i = 1; i <= nUniqueLabel; ++i) {
@@ -255,8 +235,6 @@ class Graph {
         if (cntLabel[lid] == 0) positiveLabel[nPositive++] = lid;
         if (cntLabel[lid] < BITS_PER_LABEL) {
           int start = lid * BITS_PER_LABEL;
-          
-          
           int idx = NLFSize - 1 - (start + cntLabel[lid]) / UINT64_SIZE;
           int pos = (start + cntLabel[lid]) % UINT64_SIZE;
 #ifdef HUGE_GRAPH
@@ -309,24 +287,19 @@ class Graph {
 #endif
 };
 
-
 struct CandidateSpace {
-  int size = 0;               
-  int* candidates = nullptr;  
-  int*** adjacent = nullptr;  
-                              
-                              
+  int size = 0;
+  int* candidates = nullptr;
+  int*** adjacent = nullptr;
   int** nAdjacent =
-      nullptr;  
-                
-                
+      nullptr;
 
 #ifdef N_OPTIMIZATION
   int** capacity = nullptr;
   int** capacityNgb = nullptr;
 #else
   int* nParentCand =
-      nullptr;  
+      nullptr;
   int* nNgbCand = nullptr;
 #endif
   long long* weight = nullptr;
@@ -336,6 +309,5 @@ struct CandidateSpace {
   int nCellVertex = 0;
 #endif
 };
-
-}  
-#endif  
+}
+#endif

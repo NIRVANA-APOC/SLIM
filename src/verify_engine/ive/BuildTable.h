@@ -1,18 +1,4 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
 #pragma once
-
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
@@ -75,7 +61,6 @@ struct BSRGraph {
             int *tmp_state = new int[max_d];
 
             for (int i = 0; i < num_vertices; i++) {
-
                 auto degree = node_off_end[i + 1] - off_beg[i];
                 auto tmp_size = offline_uint_trans_bsr(reinterpret_cast<int *>(adj) + off_beg[i], degree, tmp_base,
                                                        tmp_state);
@@ -86,8 +71,6 @@ struct BSRGraph {
                 memcpy(bsrs[i].base_, tmp_base, static_cast<size_t>(tmp_size) * sizeof(int));
                 memcpy(bsrs[i].states_, tmp_state, static_cast<size_t>(tmp_size) * sizeof(int));
             }
-            
-            
             delete[] tmp_base;
             delete[] tmp_state;
         }
@@ -96,9 +79,6 @@ struct BSRGraph {
 };
 
 BSRGraph*** bsr_graph_;
-
-
-
 
 static ui* ive_scratch_flag = nullptr;
 static ui* ive_scratch_updated_flag = nullptr;
@@ -122,8 +102,6 @@ static void ive_reserve_scratch(ui vertices_count, size_t edges2) {
     }
 }
 
-
-
 void freeEdgeMatrix(Edges ***edge_matrix, ui query_vertices_num) {
     if (edge_matrix == nullptr) return;
     for (ui i = 0; i < query_vertices_num; ++i) {
@@ -133,9 +111,6 @@ void freeEdgeMatrix(Edges ***edge_matrix, ui query_vertices_num) {
         }
     }
 }
-
-
-
 
 void freeBsrGraph(BSRGraph ***&bsr_graph, ui query_vertices_num) {
     if (bsr_graph == nullptr) return;
@@ -165,11 +140,9 @@ void buildTables(const Graph *data_graph, const Graph *query_graph, ui **candida
     ive_reserve_scratch(data_vertices_count, static_cast<size_t>(data_graph->getEdgesCount()) * 2);
     ui* flag = ive_scratch_flag;
     ui* updated_flag = ive_scratch_updated_flag;
-    
-    
 
     for (ui i = 0; i < query_vertices_num; ++i) {
-        for (ui j = 0; j < query_vertices_num; ++j) 
+        for (ui j = 0; j < query_vertices_num; ++j)
             edge_matrix[i][j] = NULL;
     }
 
@@ -283,7 +256,7 @@ void buildTables(const Graph *data_graph, const Graph *query_graph, ui **candida
             flag[v] = 0;
         }
     }
-    
+
     int reverse_index[260];
     for (int i = 0; i < query_vertices_num; ++i) {
         int u = order[i];
@@ -294,7 +267,7 @@ void buildTables(const Graph *data_graph, const Graph *query_graph, ui **candida
     for (ui i = 0; i < query_vertices_num; ++i) {
         bsr_graph_[i] = new BSRGraph*[query_vertices_num];
         for (ui j = 0; j < query_vertices_num; ++j) {
-            bsr_graph_[i][j] = nullptr;  
+            bsr_graph_[i][j] = nullptr;
             if (reverse_index[i] > reverse_index[j]) continue;
 
             bsr_graph_[i][j] = new BSRGraph[query_vertices_num];

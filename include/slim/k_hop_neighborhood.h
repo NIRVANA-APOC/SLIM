@@ -6,7 +6,6 @@
 #include <vector>
 
 namespace slim {
-
 class KHopNeighborhood {
 public:
     explicit KHopNeighborhood(const LabeledGraph& graph);
@@ -29,5 +28,4 @@ private:
     std::vector<VertexId> frontier_;
     std::vector<VertexId> next_;
 };
-
 }

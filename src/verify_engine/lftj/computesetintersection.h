@@ -1,45 +1,16 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_COMPUTESETINTERSECTION_H
 #define SLIM_VERIFY_ENGINE_LFTJ_COMPUTESETINTERSECTION_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <immintrin.h>
 #include <x86intrin.h>
 
 #include "graph.h"
 
 namespace slim_lftj {
-
-
-
-
-
-
-
 constexpr ui kAvx2Slack = 8;
 
 class ComputeSetIntersection {
 public:
-    
-    
     static void ComputeCandidates(const VertexID* larray, ui l_count, const VertexID* rarray,
                                   ui r_count, VertexID* cn, ui& cn_count) {
         if (l_count / 50 > r_count || r_count / 50 > l_count) {
@@ -135,7 +106,6 @@ private:
                     __m256i mask = _mm256_cmpeq_epi32(u_elements, v_elements);
                     auto real_mask = _mm256_movemask_epi8(mask);
                     if (real_mask != 0) {
-                        
                         *cur_back_ptr = larray[li];
                         cur_back_ptr += 1;
                     }
@@ -218,7 +188,6 @@ private:
                     }
                 }
                 if (larray[li] == rarray[ri]) {
-                    
                     cn[cn_count++] = larray[li];
 
                     ++li;
@@ -247,13 +216,11 @@ private:
             }
         }
 
-        
         __m256i pivot_element = _mm256_set1_epi32(val);
         for (; offset_beg + 7 < offset_end; offset_beg += 8) {
             __m256i elements = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(array + offset_beg));
             __m256i cmp_res = _mm256_cmpgt_epi32(pivot_element, elements);
             int mask = _mm256_movemask_epi8(cmp_res);
-            
                 if (mask != -1) {
                 return offset_beg + (_popcnt32(mask) >> 2);
             }
@@ -276,13 +243,11 @@ private:
             return offset_end;
         }
 
-        
         __m256i pivot_element = _mm256_set1_epi32(val);
         if (offset_end - offset_beg >= 8) {
             __m256i elements = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(array + offset_beg));
             __m256i cmp_res = _mm256_cmpgt_epi32(pivot_element, elements);
             int mask = _mm256_movemask_epi8(cmp_res);
-            
                 if (mask != -1) { return offset_beg + (_popcnt32(mask) >> 2); }
         } else {
             auto left_size = offset_end - offset_beg;
@@ -294,7 +259,6 @@ private:
             if (mask != cmp_mask) { return offset_beg + (_popcnt32(mask) >> 2); }
         }
 
-        
         auto jump_idx = 8u;
         while (true) {
             auto peek_idx = offset_beg + jump_idx;
@@ -310,7 +274,6 @@ private:
         }
 }
 };
+}
 
-}  
-
-#endif  
+#endif

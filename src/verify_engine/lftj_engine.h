@@ -1,38 +1,6 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_ENGINE_H
 #define SLIM_VERIFY_ENGINE_LFTJ_ENGINE_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <slim/backtracking_verifier.h>
 #include <slim/labeled_graph.h>
 #include <slim/types.h>
@@ -50,7 +18,6 @@
 #include "lftj/graph.h"
 
 namespace slim {
-
 class LftjEngine : public EnumerationEngine {
 public:
     explicit LftjEngine(const LabeledGraph& data_graph);
@@ -59,25 +26,16 @@ public:
     LftjEngine(const LftjEngine&) = delete;
     LftjEngine& operator=(const LftjEngine&) = delete;
 
-    
-    
-    
-    
-    
-    
     Result verify(const LabeledGraph& query_graph,
                   std::vector<std::vector<VertexId>>& candidates,
                   std::size_t limit) override;
 
 private:
     struct Impl {
-        
         slim_lftj::Graph data;
         std::vector<slim_lftj::ui> offsets;
         std::vector<slim_lftj::VertexID> neighbors;
         std::vector<slim_lftj::LabelID> labels;
-        
-        
         std::vector<std::vector<slim_lftj::ui>> candidate_storage;
         std::vector<slim_lftj::ui*> candidate_ptrs;
         std::vector<slim_lftj::ui> candidate_counts;
@@ -87,16 +45,12 @@ private:
 };
 
 namespace lftj_detail {
-
 using Clock = std::chrono::high_resolution_clock;
 
 inline std::uint64_t micros_since(Clock::time_point start, Clock::time_point end) {
     return static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(end - start).count());
 }
-
-
-
 
 inline void build_csr(const LabeledGraph& source, slim_lftj::Graph& target,
                       std::vector<slim_lftj::ui>& offsets,
@@ -137,8 +91,6 @@ inline void build_csr(const LabeledGraph& source, slim_lftj::Graph& target,
                           max_degree, offsets, neighbors, labels);
 }
 
-
-
 inline slim_lftj::Edges*** allocate_edge_matrix(std::size_t query_size) {
     slim_lftj::Edges*** edge_matrix = new slim_lftj::Edges**[query_size];
     for (std::size_t i = 0; i < query_size; ++i) {
@@ -146,8 +98,6 @@ inline slim_lftj::Edges*** allocate_edge_matrix(std::size_t query_size) {
     }
     return edge_matrix;
 }
-
-
 
 inline void release_edge_matrix(slim_lftj::Edges*** edge_matrix, std::size_t query_size) {
     for (std::size_t i = 0; i < query_size; ++i) {
@@ -158,8 +108,7 @@ inline void release_edge_matrix(slim_lftj::Edges*** edge_matrix, std::size_t que
     }
     delete[] edge_matrix;
 }
-
-}  
+}
 
 inline LftjEngine::LftjEngine(const LabeledGraph& data_graph) : impl_(new Impl) {
     lftj_detail::build_csr(data_graph, impl_->data, impl_->offsets, impl_->neighbors,
@@ -176,9 +125,6 @@ inline EnumerationEngine::Result LftjEngine::verify(
     }
     for (const auto& set : candidates) {
         if (set.empty()) {
-            
-            
-            
             return result;
         }
     }
@@ -187,8 +133,6 @@ inline EnumerationEngine::Result LftjEngine::verify(
 
     const auto t_adjacency_start = lftj_detail::Clock::now();
 
-    
-    
     slim_lftj::Graph query;
     {
         std::vector<slim_lftj::ui> query_offsets;
@@ -207,13 +151,10 @@ inline EnumerationEngine::Result LftjEngine::verify(
         impl.candidate_counts[u] = static_cast<slim_lftj::ui>(set.size());
     }
 
-    
     slim_lftj::Edges*** edge_matrix = lftj_detail::allocate_edge_matrix(query_size);
     slim_lftj::BuildTable::buildTables(&impl.data, &query, impl.candidate_ptrs.data(),
                                        impl.candidate_counts.data(), edge_matrix);
 
-    
-    
     slim_lftj::ui* order = nullptr;
     slim_lftj::GenerateQueryPlan::generateGQLQueryPlan(&impl.data, &query,
                                                        impl.candidate_counts.data(), order);
@@ -221,7 +162,6 @@ inline EnumerationEngine::Result LftjEngine::verify(
     result.adjacency_us =
         lftj_detail::micros_since(t_adjacency_start, lftj_detail::Clock::now());
 
-    
     const std::size_t engine_limit =
         (limit == 0) ? std::numeric_limits<std::size_t>::max() : limit;
     std::size_t call_count = 0;
@@ -232,19 +172,13 @@ inline EnumerationEngine::Result LftjEngine::verify(
     result.enumeration_us =
         lftj_detail::micros_since(t_enum_start, lftj_detail::Clock::now());
 
-    
-    
-    
     delete[] order;
     lftj_detail::release_edge_matrix(edge_matrix, query_size);
 
-    
-    
     result.count = engine_count;
     result.early_stopped = (limit > 0) && (result.count >= limit);
     return result;
 }
+}
 
-}  
-
-#endif  
+#endif

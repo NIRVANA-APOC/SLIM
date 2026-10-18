@@ -10,7 +10,6 @@
 
 namespace slim {
 namespace {
-
 std::uint32_t ell_of_value(double value, double tau) {
     if (!(tau > 0.0)) {
         return 0;
@@ -31,7 +30,6 @@ bool pair_after(const RankPair& lhs, const RankPair& rhs) {
     }
     return lhs.id < rhs.id;
 }
-
 }
 
 DominanceIndex::DominanceIndex(std::vector<std::uint32_t> selected_ranks,
@@ -175,5 +173,4 @@ void DominanceIndex::locate(std::uint32_t rank, std::uint32_t m, std::uint32_t e
         }
     }
 }
-
 }

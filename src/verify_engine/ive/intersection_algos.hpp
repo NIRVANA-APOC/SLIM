@@ -1,5 +1,4 @@
 #pragma once
-
 #include <cstdint>
 #include <cstring>
 
@@ -8,37 +7,33 @@
 #define MM_LOAD_SI_128 _mm_loadu_si128
 #define MM_STORE_SI_128 _mm_storeu_si128
 
-constexpr int cyclic_shift1 = _MM_SHUFFLE(0,3,2,1); 
-constexpr int cyclic_shift2 = _MM_SHUFFLE(2,1,0,3); 
-constexpr int cyclic_shift3 = _MM_SHUFFLE(1,0,3,2); 
+constexpr int cyclic_shift1 = _MM_SHUFFLE(0,3,2,1);
+constexpr int cyclic_shift2 = _MM_SHUFFLE(2,1,0,3);
+constexpr int cyclic_shift3 = _MM_SHUFFLE(1,0,3,2);
 
 static const __m128i all_zero_si128 = _mm_setzero_si128();
 static const __m128i all_one_si128 = _mm_set_epi32(0xffffffff, 0xffffffff,
         0xffffffff, 0xffffffff);
 
 static const uint8_t shuffle_pi8_array[256] = {
-    255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 
-    0, 1, 2, 3, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 
-    4, 5, 6, 7, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 
-    0, 1, 2, 3, 4, 5, 6, 7, 255, 255, 255, 255, 255, 255, 255, 255, 
-    8, 9, 10, 11, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 
-    0, 1, 2, 3, 8, 9, 10, 11, 255, 255, 255, 255, 255, 255, 255, 255, 
-    4, 5, 6, 7, 8, 9, 10, 11, 255, 255, 255, 255, 255, 255, 255, 255, 
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 255, 255, 255, 255, 
-    12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 
-    0, 1, 2, 3, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 
-    4, 5, 6, 7, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 
-    0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 255, 255, 255, 255, 
-    8, 9, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 
-    0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255, 
-    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255, 
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 
+    255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+    0, 1, 2, 3, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+    4, 5, 6, 7, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+    0, 1, 2, 3, 4, 5, 6, 7, 255, 255, 255, 255, 255, 255, 255, 255,
+    8, 9, 10, 11, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+    0, 1, 2, 3, 8, 9, 10, 11, 255, 255, 255, 255, 255, 255, 255, 255,
+    4, 5, 6, 7, 8, 9, 10, 11, 255, 255, 255, 255, 255, 255, 255, 255,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 255, 255, 255, 255,
+    12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+    0, 1, 2, 3, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255,
+    4, 5, 6, 7, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255,
+    0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 255, 255, 255, 255,
+    8, 9, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255,
+    0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255,
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
 };
 static const __m128i *shuffle_mask = (__m128i*)(shuffle_pi8_array);
-
-
-
-
 
 static int ive_byte_check_mask_dict[65536];
 int* prepare_byte_check_mask_dict2()
@@ -47,21 +42,21 @@ int* prepare_byte_check_mask_dict2()
 
     auto trans_c_s = [](const int c) -> int {
         switch (c) {
-            case 0: return -1; 
+            case 0: return -1;
             case 1: return 0;
             case 2: return 1;
             case 4: return 2;
             case 8: return 3;
-            default: return 4; 
+            default: return 4;
         }
     };
 
-    for (int x = 0; x < 65536; ++x) {        
+    for (int x = 0; x < 65536; ++x) {
         int c0 = (x & 0xf), c1 = ((x >> 4) & 0xf);
         int c2 = ((x >> 8) & 0xf), c3 = ((x >> 12) & 0xf);
         int s0 = trans_c_s(c0), s1= trans_c_s(c1);
         int s2 = trans_c_s(c2), s3 = trans_c_s(c3);
-        
+
         bool is_multiple_match = (s0 == 4) || (s1 == 4) ||
                 (s2 == 4) || (s3 == 4);
         if (is_multiple_match) {
@@ -76,13 +71,12 @@ int* prepare_byte_check_mask_dict2()
         }
         if (s0 == -1) s0 = 0; if (s1 == -1) s1 = 1;
         if (s2 == -1) s2 = 2; if (s3 == -1) s3 = 3;
-        mask[x] = (s0) | (s1 << 2) | (s2 << 4) | (s3 << 6);        
+        mask[x] = (s0) | (s1 << 2) | (s2 << 4) | (s3 << 6);
     }
 
     return mask;
 }
 static const int *byte_check_mask_dict = prepare_byte_check_mask_dict2();
-
 
 static uint8_t ive_match_shuffle_dict[4096];
 uint8_t * prepare_match_shuffle_dict2()
@@ -91,7 +85,7 @@ uint8_t * prepare_match_shuffle_dict2()
 
     for (int x = 0; x < 256; ++x) {
         for (int i = 0; i < 4; ++i) {
-            uint8_t c = (x >> (i << 1)) & 3; 
+            uint8_t c = (x >> (i << 1)) & 3;
             int pos = x * 16 + i * 4;
             for (uint8_t j = 0; j < 4; ++j)
                 dict[pos + j] = c * 4 + j;
@@ -137,11 +131,11 @@ int intersect_qfilter_bsr_b4_v2(int* bases_a, int* states_a, int size_a,
 
         if (__builtin_expect(ms_order != -2, 0)) {
             __m128i state_a = _mm_lddqu_si128((__m128i*)(states_a + i));
-            __m128i state_b = _mm_lddqu_si128((__m128i*)(states_b + j));    
-            if (ms_order > 0) {                
+            __m128i state_b = _mm_lddqu_si128((__m128i*)(states_b + j));
+            if (ms_order > 0) {
                 __m128i sf_base_b = _mm_shuffle_epi8(base_b, match_shuffle_dict[ms_order]);
                 __m128i sf_state_b = _mm_shuffle_epi8(state_b, match_shuffle_dict[ms_order]);
-                cmp_mask = _mm_cmpeq_epi32(base_a, sf_base_b);                
+                cmp_mask = _mm_cmpeq_epi32(base_a, sf_base_b);
                 and_state = _mm_and_si128(state_a, sf_state_b);
                 __m128i state_mask = _mm_cmpeq_epi32(and_state, all_zero_si128);
                 cmp_mask = _mm_andnot_si128(state_mask, cmp_mask);
@@ -167,10 +161,10 @@ int intersect_qfilter_bsr_b4_v2(int* bases_a, int* states_a, int size_a,
                 and_state = _mm_or_si128(
                         _mm_or_si128(state_c0, state_c1),
                         _mm_or_si128(state_c2, state_c3)
-                        );                
+                        );
                 __m128i state_mask = _mm_cmpeq_epi32(and_state, all_zero_si128);
                 cmp_mask = _mm_andnot_si128(state_mask, all_one_si128);
-            } 
+            }
 
             int mask = _mm_movemask_ps((__m128)cmp_mask);
             __m128i res_b = _mm_shuffle_epi8(base_a, shuffle_mask[mask]);
@@ -178,7 +172,7 @@ int intersect_qfilter_bsr_b4_v2(int* bases_a, int* states_a, int size_a,
             _mm_storeu_si128((__m128i*)(bases_c + size_c), res_b);
             _mm_storeu_si128((__m128i*)(states_c + size_c), res_s);
 
-            size_c += _mm_popcnt_u32(mask);        
+            size_c += _mm_popcnt_u32(mask);
         }
 
         int a_max = bases_a[i + 3];
@@ -231,7 +225,7 @@ int offline_uint_trans_bsr(int *set_a, int size_a, int *bases_a, int *states_a)
             states_a[cnt] |= u_bit;
         }
     }
-    return ++cnt;    
+    return ++cnt;
 }
 
 int offline_bsr_trans_uint(int *bases_a, int *states_a, int size_a, int *set_a)

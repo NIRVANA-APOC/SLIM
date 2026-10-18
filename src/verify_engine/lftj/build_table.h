@@ -1,28 +1,6 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_BUILD_TABLE_H
 #define SLIM_VERIFY_ENGINE_LFTJ_BUILD_TABLE_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <algorithm>
 #include <vector>
 
@@ -30,14 +8,8 @@
 #include "graph.h"
 
 namespace slim_lftj {
-
 class BuildTable {
 public:
-    
-    
-    
-    
-    
     static void buildTables(const Graph* data_graph, const Graph* query_graph,
                             ui** candidates, ui* candidates_count,
                             Edges*** edge_matrix) {
@@ -163,14 +135,10 @@ public:
                 }
             }
 
-            
-            
-            
             delete[] flag;
             delete[] updated_flag;
     }
 };
+}
 
-}  
-
-#endif  
+#endif

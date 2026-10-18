@@ -12,7 +12,6 @@
 
 namespace slim {
 namespace {
-
 void sort_vertex_ids(std::vector<VertexId>& ids, std::vector<VertexId>& scratch,
                      std::uint32_t max_id) {
     const std::size_t count = ids.size();
@@ -53,7 +52,6 @@ void sort_vertex_ids(std::vector<VertexId>& ids, std::vector<VertexId>& scratch,
         ids.swap(scratch);
     }
 }
-
 }
 
 void VertexHashSet::build(const std::vector<VertexId>& vertices) {
@@ -336,5 +334,4 @@ void AdaptiveSpectralFilter::adaptive_spectral_filter(
         stats_->candidates += C_u.size();
     }
 }
-
 }

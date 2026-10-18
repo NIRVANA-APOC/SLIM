@@ -1,19 +1,7 @@
-
-
-
-
-
-
-
-
-
-
 #ifndef VEQ_STRUCTURE_H
 #define VEQ_STRUCTURE_H
 
 #include "util.h"
-
-
 #include "slim_count.h"
 
 namespace VEQ {
@@ -27,11 +15,6 @@ class Array {
  public:
   int* b;
   int size;
-  
-  
-  
-  
-  
   Array() : b(nullptr), size(0) {}
   Array(const Array& other) : b(new int[other.size]), size(other.size) {
     for (int i = 0; i < size; ++i) b[i] = other.b[i];
@@ -79,7 +62,6 @@ struct Stack {
   int addressSize;
   int addressPos;
   int vertex;
-  
   uint64_t* failingSet;
 #ifdef PRUNING_BY_EQUIVALENCE_SETS
   uint64_t* buffer;
@@ -197,6 +179,5 @@ struct Queue {
 
   int set_minPosition(int minPosition) { return this->minPosition = minPosition; }
 };
-
-}  
-#endif  
+}
+#endif

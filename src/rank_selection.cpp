@@ -10,7 +10,6 @@
 
 namespace slim {
 namespace {
-
 constexpr double kNormalizationEps = 1e-12;
 
 std::uint32_t ell_of_value(double value, double tau) {
@@ -46,7 +45,6 @@ bool joint_less(const JointCell& a, const JointCell& b) {
 bool joint_equal(const JointCell& a, const JointCell& b) {
     return a.stratum == b.stratum && a.first == b.first && a.second == b.second;
 }
-
 }
 
 DataAdaptiveRankSelector::DataAdaptiveRankSelector(const SpectralSignatureStore& signatures,
@@ -322,5 +320,4 @@ std::vector<std::uint32_t> DataAdaptiveRankSelector::select_ranks() const {
     std::sort(selected.begin(), selected.end());
     return selected;
 }
-
 }

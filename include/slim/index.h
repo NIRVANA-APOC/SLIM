@@ -13,7 +13,6 @@
 #include <vector>
 
 namespace slim {
-
 struct LabelGroup {
     Label label = 0;
     std::vector<VertexId> vertices;
@@ -63,5 +62,4 @@ private:
     DominanceIndex dominance_index_;
     std::vector<LabelGroup> label_groups_;
 };
-
 }

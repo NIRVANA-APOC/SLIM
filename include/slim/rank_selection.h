@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace slim {
-
 class DataAdaptiveRankSelector {
 public:
     DataAdaptiveRankSelector(const SpectralSignatureStore& signatures,
@@ -54,5 +53,4 @@ private:
     std::uint32_t num_strata_ = 0;
     mutable std::unordered_map<std::uint64_t, double> nmi_cache_;
 };
-
 }

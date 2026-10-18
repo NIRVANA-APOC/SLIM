@@ -1,31 +1,6 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_EVALUATE_QUERY_H
 #define SLIM_VERIFY_ENGINE_LFTJ_EVALUATE_QUERY_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
@@ -36,13 +11,8 @@
 #include "graph.h"
 
 namespace slim_lftj {
-
 class EvaluateQuery {
 public:
-    
-    
-    
-    
     static std::size_t LFTJ(const Graph* data_graph, const Graph* query_graph,
                             Edges*** edge_matrix, ui** candidates, ui* candidates_count,
                             ui* order, std::size_t output_limit_num, std::size_t& call_count);
@@ -65,12 +35,10 @@ private:
 inline std::size_t EvaluateQuery::LFTJ(const Graph* data_graph, const Graph* query_graph,
                                        Edges*** edge_matrix, ui** candidates, ui* candidates_count,
                                        ui* order, std::size_t output_limit_num, std::size_t& call_count) {
-    
     ui **bn;
     ui *bn_count;
     generateBN(query_graph, order, bn, bn_count);
 
-    
     ui *idx;
     ui *idx_count;
     ui *embedding;
@@ -124,7 +92,6 @@ inline std::size_t EvaluateQuery::LFTJ(const Graph* data_graph, const Graph* que
                 generateValidCandidateIndex(cur_depth, idx_embedding, idx_count,
                                             valid_candidate_idx, edge_matrix, bn,
                                             bn_count, order, temp_buffer, candidates_count);
-
             }
         }
 
@@ -134,11 +101,8 @@ inline std::size_t EvaluateQuery::LFTJ(const Graph* data_graph, const Graph* que
         else {
             VertexID u = order[cur_depth];
             visited_vertices[embedding[u]] = false;
-
         }
     }
-
-    
 
     EXIT:
     releaseBuffer(max_depth, idx, idx_count, embedding, idx_embedding, temp_buffer, valid_candidate_idx,
@@ -231,11 +195,6 @@ inline void EvaluateQuery::generateValidCandidateIndex(ui depth, ui* idx_embeddi
                                                        ui* bn_cnt, ui* order, ui*& temp_buffer, ui* candidates_count) {
     VertexID u = order[depth];
 
-    
-    
-    
-    
-    
     if (bn_cnt[depth] == 0) {
         const ui count = candidates_count[u];
         for (ui i = 0; i < count; ++i) {
@@ -274,7 +233,6 @@ inline void EvaluateQuery::generateValidCandidateIndex(ui depth, ui* idx_embeddi
 
     idx_count[depth] = valid_candidates_count;
 }
+}
 
-}  
-
-#endif  
+#endif

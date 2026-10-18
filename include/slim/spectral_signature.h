@@ -9,7 +9,6 @@
 #include <vector>
 
 namespace slim {
-
 constexpr double kDominanceEpsilon = 1e-6;
 
 struct LocalSpectralSignature {
@@ -22,7 +21,6 @@ struct LocalSpectralSignature {
     double r_j(std::uint32_t j) const {
         return eigenvalues[eigenvalues.size() - static_cast<std::size_t>(j)];
     }
-
 };
 
 class SpectralSignatureStore {
@@ -70,6 +68,4 @@ private:
     std::vector<double> values_;
     std::vector<std::uint32_t> offsets_;
 };
-
-
 }

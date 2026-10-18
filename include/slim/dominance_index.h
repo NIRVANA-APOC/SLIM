@@ -7,7 +7,6 @@
 #include <vector>
 
 namespace slim {
-
 struct RankPair {
     std::uint32_t ell = 0;
     VertexId id = 0;
@@ -65,5 +64,4 @@ private:
     std::vector<RankLengthEntry> lengths_;
     std::vector<std::uint32_t> rank_slot_;
 };
-
 }

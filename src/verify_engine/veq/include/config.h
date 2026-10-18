@@ -1,18 +1,7 @@
-
-
-
-
-
-
-
-
-
 #ifndef VEQ_CONFIG_H
 #define VEQ_CONFIG_H
 
 namespace VEQ {
-
-
 #define DYNAMIC_ORDERING
 #define FILTERING_BY_NEIGHBOR_SAFETY
 #define LEAF_ADAPTIVE_MATCHING
@@ -27,16 +16,15 @@ typedef long long number_type;
 #else
 typedef int number_type;
 #endif
-
 #ifdef SIGMOD_DAF
 const int BITS_PER_LABEL =
-    1;  
+    1;
 #else
 #ifdef HUGE_GRAPH
 const int BITS_PER_LABEL = 1;
 #else
 const int BITS_PER_LABEL =
-    4;  
+    4;
 #endif
 #endif
 const int Start = 0;
@@ -50,16 +38,10 @@ const int CFL_FORMAT = 7;
 const int MAX_NUM_VERTEX = 257;
 const int MAX_QUERY_DEGREE = 100;
 const int MAX_NUM_LABEL = 48000;
-
 const int UINT64_SIZE = sizeof(uint64_t) * 8;
-
 #ifdef SIGMOD_DAF
 const bool usePathSizeOrder = true;
 #else
-
-
-
-
 #if defined(QUERY_VERTEX_WITH_MAX) || defined(CANDIDATE_VERTEX_WITH_MAX)
 const bool usePathSizeOrder = true;
 #else
@@ -71,6 +53,5 @@ bool isTree = false;
 
 int NLFSize = -1;
 int nUniqueLabel = 0;
-
-}  
-#endif  
+}
+#endif

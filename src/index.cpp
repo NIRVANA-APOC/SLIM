@@ -19,7 +19,6 @@
 
 namespace slim {
 namespace {
-
 constexpr char kIndexMagic[8] = {'S', 'L', 'I', 'M', 'I', 'D', 'X', '2'};
 constexpr std::uint32_t kIndexFormatVersion = 1;
 
@@ -121,7 +120,6 @@ private:
     std::ifstream in_;
     std::size_t remaining_ = 0;
 };
-
 }
 
 void SlimIndex::save(const std::string& path) const {
@@ -379,5 +377,4 @@ const LabelGroup* SlimIndex::find_group(Label label) const {
     }
     return &*it;
 }
-
 }

@@ -1,41 +1,13 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_GENERATE_QUERY_PLAN_H
 #define SLIM_VERIFY_ENGINE_LFTJ_GENERATE_QUERY_PLAN_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <vector>
 
 #include "graph.h"
 
 namespace slim_lftj {
-
 class GenerateQueryPlan {
 public:
-    
-    
     static void generateGQLQueryPlan(const Graph* data_graph, const Graph* query_graph,
                                      ui* candidates_count, ui*& order) {
         std::vector<bool> visited_vertices(query_graph->getVerticesCount(), false);
@@ -66,8 +38,6 @@ public:
                 }
             }
 
-            
-            
             if (!found) {
                 next_vertex = selectGQLComponentRoot(query_graph, candidates_count,
                                                      visited_vertices);
@@ -80,7 +50,6 @@ public:
 
 private:
     static VertexID selectGQLStartVertex(const Graph* query_graph, ui* candidates_count) {
-        
         ui start_vertex = 0;
 
         for (ui i = 1; i < query_graph->getVerticesCount(); ++i) {
@@ -98,10 +67,6 @@ private:
         return start_vertex;
     }
 
-    
-    
-    
-    
     static VertexID selectGQLComponentRoot(const Graph* query_graph, ui* candidates_count,
                                            const std::vector<bool>& visited_vertices) {
         ui start_vertex = 0;
@@ -139,7 +104,6 @@ private:
         }
     }
 };
+}
 
-}  
-
-#endif  
+#endif

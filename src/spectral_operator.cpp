@@ -8,7 +8,6 @@
 
 namespace slim {
 namespace {
-
 constexpr double kQlTolerance = 1e-10;
 constexpr int kMaxQlSweeps = 30;
 
@@ -227,7 +226,6 @@ void reduce_to_tridiagonal(std::size_t n,
             break;
     }
 }
-
 }
 
 void LabelSpectralOperator::build_label_spectral_matrix(
@@ -364,5 +362,4 @@ LocalSpectralSignature compute_local_spectral_signature(
     signature.eigenvalues.assign(eigenvalues, eigenvalues + n);
     return signature;
 }
-
 }

@@ -1,30 +1,6 @@
 #ifndef SLIM_VERIFY_ENGINE_VEQ_ENGINE_H
 #define SLIM_VERIFY_ENGINE_VEQ_ENGINE_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <slim/backtracking_verifier.h>
 #include <slim/labeled_graph.h>
 #include <slim/types.h>
@@ -40,7 +16,6 @@
 #include "veq/veq_entry.h"
 
 namespace slim {
-
 class VeqEngine : public EnumerationEngine {
 public:
     explicit VeqEngine(const LabeledGraph& data_graph);
@@ -59,7 +34,6 @@ private:
         std::vector<std::vector<int>> candidate_sets;
         std::vector<const int*> candidate_ptrs;
         std::vector<int> candidate_sizes;
-        
         VEQ::Graph* query = nullptr;
     };
 
@@ -67,9 +41,6 @@ private:
 };
 
 namespace veq_detail {
-
-
-
 inline void check_query_supported(const LabeledGraph& query_graph) {
     const std::size_t query_size = query_graph.num_vertices();
     if (query_size > static_cast<std::size_t>(VEQ::MAX_NUM_VERTEX)) {
@@ -77,7 +48,6 @@ inline void check_query_supported(const LabeledGraph& query_graph) {
             "VEQ backend supports at most " + std::to_string(VEQ::MAX_NUM_VERTEX) +
             " query vertices; use --verifier ive");
     }
-    
     std::size_t max_degree = 0;
     for (VertexId u = 0; u < query_size; ++u) {
         const std::size_t degree = query_graph.degree(u);
@@ -90,9 +60,6 @@ inline void check_query_supported(const LabeledGraph& query_graph) {
             "VEQ backend supports query degree < " +
             std::to_string(VEQ::MAX_QUERY_DEGREE) + " only; use --verifier ive");
     }
-    
-    
-    
     std::vector<char> seen(query_size, 0);
     std::vector<VertexId> stack;
     stack.push_back(0);
@@ -122,8 +89,7 @@ inline void check_query_supported(const LabeledGraph& query_graph) {
             "covers the root's component only); use --verifier ive");
     }
 }
-
-}  
+}
 
 inline VeqEngine::VeqEngine(const LabeledGraph& data_graph) : impl_(new Impl) {
     impl_->label_ids = VEQ::BuildLabelIndex(data_graph);
@@ -146,10 +112,6 @@ inline EnumerationEngine::Result VeqEngine::verify(
     }
     for (const auto& set : candidates) {
         if (set.empty()) {
-            
-            
-            
-            
             return result;
         }
     }
@@ -157,7 +119,6 @@ inline EnumerationEngine::Result VeqEngine::verify(
 
     Impl& impl = *impl_;
 
-    
     VEQ::dispose_veq_query(impl.query);
     impl.query = nullptr;
 
@@ -169,8 +130,6 @@ inline EnumerationEngine::Result VeqEngine::verify(
             static_cast<int>(query_graph.label(static_cast<VertexId>(u)));
         const auto label = impl.label_ids.find(query_label);
         if (label == impl.label_ids.end()) {
-            
-            
             return result;
         }
         std::vector<int>& set = impl.candidate_sets[u];
@@ -188,18 +147,14 @@ inline EnumerationEngine::Result VeqEngine::verify(
     const bool exceeded =
         VEQ::run_veq_query(impl.query, impl.candidate_ptrs.data(),
                            impl.candidate_sizes.data(), limit,
-                            false, engine_count, time_total_ns);
+                           false, engine_count, time_total_ns);
     if (exceeded) {
         throw std::runtime_error("VEQ backend hit its internal time limit");
     }
 
-    
-    
     result.adjacency_us = static_cast<std::uint64_t>(VEQ::filteringTime / 1000);
     result.enumeration_us = static_cast<std::uint64_t>(VEQ::verificationTime / 1000);
 
-    
-    
     result.count = (engine_count < 0) ? 0 : static_cast<std::size_t>(engine_count);
     result.early_stopped = (limit > 0) && (result.count >= limit);
     if (limit > 0 && result.count > limit) {
@@ -207,7 +162,6 @@ inline EnumerationEngine::Result VeqEngine::verify(
     }
     return result;
 }
+}
 
-}  
-
-#endif  
+#endif

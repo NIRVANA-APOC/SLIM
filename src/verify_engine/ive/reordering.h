@@ -1,17 +1,8 @@
-
-
-
-
-
 #pragma once
-
 #include <cassert>
 #include <vector>
 #include "graph.h"
 #include <vector>
-
-
-
 
 void MDE(const Graph *data_graph, const Graph *query_graph, ui *&order, ui *candidates_count,
          bool *component_root) {
@@ -72,11 +63,6 @@ void MDE(const Graph *data_graph, const Graph *query_graph, ui *&order, ui *cand
                 scoreA = ScoreB;
             }
         }
-        
-        
-        
-        
-        
         if (best == -1) {
             for (int i = 0; i < query_vertex_number; ++i) if (!used[i]) {
                 if (best == -1 ||
@@ -88,10 +74,10 @@ void MDE(const Graph *data_graph, const Graph *query_graph, ui *&order, ui *cand
             }
             if (query_graph->getVertexDegree(best) > 0) {
                 component_root[best] = true;
-                scoreA = -1;  
+                scoreA = -1;
             }
         }
-        if (best != -1 && scoreA == 0) 
+        if (best != -1 && scoreA == 0)
             is_isolated[best] = true;
         assert(best != -1);
         extendable[best] = false;
@@ -113,6 +99,6 @@ void MDE(const Graph *data_graph, const Graph *query_graph, ui *&order, ui *cand
         else tmp[--r] = v;
     }
     assert(l == r);
-    for (int i = 0; i < query_vertex_number;++i) 
+    for (int i = 0; i < query_vertex_number;++i)
         order[i] = tmp[i];
 }

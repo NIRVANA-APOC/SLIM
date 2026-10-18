@@ -1,41 +1,15 @@
 #ifndef SLIM_VERIFY_ENGINE_LFTJ_GRAPH_H
 #define SLIM_VERIFY_ENGINE_LFTJ_GRAPH_H
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <cstddef>
 #include <cstdint>
 #include <utility>
 #include <vector>
 
 namespace slim_lftj {
-
-
-
-
-
 using ui = unsigned int;
 using VertexID = std::uint32_t;
 using LabelID = ui;
-
-
 
 class Graph {
 public:
@@ -50,10 +24,6 @@ public:
     Graph(const Graph&) = delete;
     Graph& operator=(const Graph&) = delete;
 
-    
-    
-    
-    
     void build_from_csr(ui vertices_count, ui edges_count, ui labels_count, ui max_degree,
                         const std::vector<ui>& offsets,
                         const std::vector<VertexID>& neighbors,
@@ -89,18 +59,11 @@ public:
 
     LabelID getVertexLabel(const VertexID id) const { return labels_[id]; }
 
-    
-    
     const VertexID* getVertexNeighbors(const VertexID id, ui& count) const {
         count = offsets_[id + 1] - offsets_[id];
         return neighbors_ + offsets_[id];
     }
 
-    
-    
-    
-    
-    
     bool checkEdgeExistence(VertexID u, VertexID v) const {
         if (getVertexDegree(u) < getVertexDegree(v)) {
             std::swap(u, v);
@@ -134,11 +97,6 @@ private:
     LabelID* labels_ = nullptr;
 };
 
-
-
-
-
-
 class Edges {
 public:
     Edges() = default;
@@ -157,7 +115,6 @@ public:
     ui edge_count_ = 0;
     ui max_degree_ = 0;
 };
+}
 
-}  
-
-#endif  
+#endif

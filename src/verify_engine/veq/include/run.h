@@ -1,53 +1,27 @@
-
-
-
-
-
-
-
-
-
-
-
 #ifndef VEQ_RUN_H
 #define VEQ_RUN_H
-
 
 #include "VEQ.h"
 
 namespace VEQ {
-
-
-
 inline bool BuildCS() {
   if (!FilterByCount(*currQ, *currG)) return false;
   root = SelectRootVertex(*currQ, *currG);
   ExtractResidualStructures(*currQ);
   BuildDAG(*currQ);
-  
-  
-  
-  
-  
-  
-  
   if (!InjectCandidateSets(*currQ)) return false;
-#ifdef SIGMOD_DAF  
+#ifdef SIGMOD_DAF
   if (!BottomUp(*currQ, *currG)) return false;
   if (!TopDown(*currQ, *currG)) return false;
   ConstructAdjacencyList(*currQ, *currG, false);
-#else  
+#else
 #ifdef SUBGRAPH_MATCHING
   if (veqSelfRefinement) {
-    
     if (!filteringWithDAG(*currQ, *currG, bottomUp, childNgb, true))
       return false;
-    
     if (!filteringWithDAG(*currQ, *currG, topDown, parentNgb, true))
       return false;
   }
-  
-  
   if (!ConstructAdjacencyList(*currQ, *currG, veqSelfRefinement)) return false;
 #else
   if (veqSelfRefinement &&
@@ -103,9 +77,6 @@ inline bool ProcessQuery(mpz_t embedding_cnt, int64_t& time_total) {
       ++nCandidate;
 #ifdef SUBGRAPH_MATCHING
       ComputeAuxiliaryDataStructureSize();
-      
-      
-      
 #endif
 #ifdef FILTERING_ONLY
 #else
@@ -125,15 +96,11 @@ inline bool ProcessQuery(mpz_t embedding_cnt, int64_t& time_total) {
 #ifdef MULTIPLE_QUERIES
     cout << "Exceeded Time Limit: " << (exceedTimeLimit ? 1 : 0) << endl;
 #endif
-    
-    
-    
     mpq_get_num(embedding_cnt, nMatch);
     endPoint = GetClock();
     time_total = std::chrono::duration_cast<std::chrono::nanoseconds>(endPoint - startPoint).count();
     return exceedTimeLimit;
   }
 }
-
-}  
-#endif  
+}
+#endif

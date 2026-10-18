@@ -12,7 +12,6 @@
 
 namespace slim {
 namespace {
-
 using Clock = std::chrono::high_resolution_clock;
 
 constexpr int kMaxRefineRounds = 3;
@@ -21,7 +20,6 @@ std::uint64_t micros_between(Clock::time_point start, Clock::time_point end) {
     return static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(end - start).count());
 }
-
 }
 
 BacktrackingVerification::BacktrackingVerification(
@@ -174,5 +172,4 @@ BacktrackingVerification::Result BacktrackingVerification::verify(
     result.enumeration_us = engine_result.enumeration_us;
     return result;
 }
-
 }

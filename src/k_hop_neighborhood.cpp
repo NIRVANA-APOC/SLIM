@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace slim {
-
 KHopNeighborhood::KHopNeighborhood(const LabeledGraph& graph)
     : graph_(graph) {
     mark_.assign(graph.num_vertices(), 0);
@@ -62,5 +61,4 @@ const std::vector<VertexId>& KHopNeighborhood::extract(VertexId v, int k) {
     }
     return result_;
 }
-
 }

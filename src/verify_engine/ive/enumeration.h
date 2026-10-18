@@ -1,21 +1,4 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #pragma once
-
 #include <cassert>
 #include <bitset>
 #include <cstdint>
@@ -27,7 +10,7 @@
 #include "graph.h"
 #include "BuildTable.h"
 
-int isolated_localtion; 
+int isolated_localtion;
 bool is_isolated[260];
 int reverse_index[260];
 ui *embedding;
@@ -78,7 +61,7 @@ void releaseBuffer(ui query_vertices_num, ui *idx, ui *idx_count, ui *embedding,
 
 std::unordered_set<VertexID> vis_right;
 std::unordered_map<VertexID, VertexID> reverse_embedding;
-vector <int> fail_vec; 
+vector <int> fail_vec;
 bool find_augmentation(const int &lim, int cur_u, ui **candidates, ui *idx_count, ui **valid_candidate_idx) {
     int u_rank = reverse_index[cur_u];
     fail_vec.push_back(cur_u);
@@ -102,7 +85,6 @@ bool find_augmentation(const int &lim, int cur_u, ui **candidates, ui *idx_count
 
 std::bitset<260> vg_ancestors[260][260*2];
 BSRSet bsrs[260][260*2];
-
 static int bsr_capacity[260][260*2];
 int updated_times[260];
 vector<int> update_vertex[260];
@@ -112,9 +94,9 @@ bool in_set(int ele, ui *candidates, int cnt, ui *valid_candidate_index) {
         int idx = valid_candidate_index[j];
         int v = candidates[idx];
 
-        if (v == ele) 
+        if (v == ele)
             return true;
-        if (v > ele) 
+        if (v > ele)
             return false;
     }
     return false;
@@ -190,26 +172,19 @@ int generateValidCandidateIndex(ui depth, ui *idx_embedding, ui *idx_count, ui *
     return -1;
 }
 
-
-
 int perm(int level, ui *order, int max_depth, size_t output_limit_num, ui **candidates, ui *idx_count, ui **valid_candidate_idx, size_t &c) {
     if (level == max_depth) {
         return 1;
     }
 
     int u = order[level];
-    assert(is_isolated[u]); 
+    assert(is_isolated[u]);
     size_t ans = 0;
     int delta = -1;
 
     for (int i = 0; i < idx_count[level]; ++i) {
-        int idx = valid_candidate_idx[level][i]; 
-        int v = candidates[u][idx]; 
-        
-        
-        
-        
-        
+        int idx = valid_candidate_idx[level][i];
+        int v = candidates[u][idx];
         if (embedding[u] != (ui)-1) {
             assert(reverse_embedding.find(embedding[u]) != reverse_embedding.end());
             reverse_embedding.erase(embedding[u]);
@@ -217,19 +192,19 @@ int perm(int level, ui *order, int max_depth, size_t output_limit_num, ui **cand
         vis_right.clear();
         vis_right.insert(v);
         if (reverse_embedding.find(v) != reverse_embedding.end()) {
-            assert(reverse_embedding[v] != u); 
+            assert(reverse_embedding[v] != u);
         }
         if (reverse_embedding.find(v) == reverse_embedding.end() || find_augmentation(level, reverse_embedding[v], candidates, idx_count, valid_candidate_idx)) {
             reverse_embedding[v] = u;
             embedding[u] = v;
             if (!same2next[level]) {
-                if (delta == -1) 
+                if (delta == -1)
                     delta = static_cast<int>(perm(level + 1, order, max_depth, output_limit_num, candidates, idx_count, valid_candidate_idx, c));
                 assert(delta != -1);
                 ans += delta;
             } else
                 ans += perm(level + 1, order, max_depth, output_limit_num, candidates, idx_count, valid_candidate_idx, c);
-            if (c + ans >= output_limit_num) 
+            if (c + ans >= output_limit_num)
                 return ans;
         } else if (embedding[u] != (ui)-1) {
             reverse_embedding[embedding[u]] = u;
@@ -237,11 +212,6 @@ int perm(int level, ui *order, int max_depth, size_t output_limit_num, ui **cand
     }
     return ans;
 }
-
-
-
-
-
 
 static std::vector<int> ive_fa_buffer;
 int *fa = nullptr;
@@ -251,20 +221,15 @@ ui new_order[260];
 ui real_level[260];
 vector<int> visited_data_vertices;
 int find(int x) {
-    if (fa[x] == x) 
+    if (fa[x] == x)
         return x;
     return fa[x] = find(fa[x]);
 }
 void counting(const Graph *query_graph, ui *order, size_t output_limit_num, ui **candidates, ui *candidates_count, ui *idx_count, ui **valid_candidate_idx, size_t &c) {
     int query_vertex_number = query_graph->getVerticesCount();
-    
-    
-    
-    
     assert(reverse_embedding.size() <= static_cast<size_t>(query_vertex_number));
     int ptr = isolated_localtion;
 
-    
     for (int i = isolated_localtion; i < query_vertex_number; ++i) {
         int u = order[i];
         fa[u] = u;
@@ -297,7 +262,6 @@ void counting(const Graph *query_graph, ui *order, size_t output_limit_num, ui *
     assert(ptr == query_vertex_number);
     ui tmp_idx_count[260];
     ui *tmp_valid_candidate_idx[260];
-    
     for (int i = isolated_localtion; i < query_vertex_number; ++i) {
         tmp_idx_count[i] = idx_count[real_level[i]];
         tmp_valid_candidate_idx[i] = valid_candidate_idx[real_level[i]];
@@ -314,10 +278,10 @@ void counting(const Graph *query_graph, ui *order, size_t output_limit_num, ui *
         c = output_limit_num;
     }
 
-    for (auto &v: visited_data_vertices) 
+    for (auto &v: visited_data_vertices)
         fa[v + query_vertex_number] = -1;
     visited_data_vertices.clear();
-    for (int i = isolated_localtion; i < query_vertex_number; ++i) 
+    for (int i = isolated_localtion; i < query_vertex_number; ++i)
         visited[order[i]] = false;
 }
 
@@ -340,7 +304,7 @@ void generateAN(const Graph *query_graph, ui *order, ui **&an, ui *&an_count) {
             VertexID nbr = nbrs[j];
             if (!visited_vertices[nbr]) {
                 an[i][an_count[i]++] = nbr;
-                if (parent[nbr] == -1) 
+                if (parent[nbr] == -1)
                     parent[nbr] = vertex;
             }
         }
@@ -348,9 +312,6 @@ void generateAN(const Graph *query_graph, ui *order, ui **&an, ui *&an_count) {
     }
     assert(parent[order[0]] == -1);
     for (ui i = 1; i < query_vertices_num; ++i) {
-        
-        
-        
         if (parent[order[i]] == -1) continue;
         act_isolates[parent[order[i]]].push_back(order[i]);
     }
@@ -388,9 +349,6 @@ VertexID identifying(const Graph *query_graph, ui *order, ui* candidates_count) 
     return 0;
 }
 
-
-
-
 void ive_reset_query_state(ui query_vertices_num) {
     isolated_localtion = 0;
     reverse_embedding.clear();
@@ -408,29 +366,22 @@ void ive_reset_query_state(ui query_vertices_num) {
     }
 }
 
-
-
-
-size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidates, 
+size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidates,
     ui *candidates_count, size_t output_limit_num, size_t &call_count, ui* matching_order,
     const bool *component_root) {
     ui *order = matching_order;
     identifying(query_graph, order, candidates_count);
 
-    
     ui **an;
     ui *an_count;
     generateAN(query_graph, order, an, an_count);
 
-    
     ui *idx;
     ui *idx_count;
     ui *idx_embedding;
     ui **valid_candidate_idx;
     allocateBuffer(data_graph, query_graph, candidates_count, idx, idx_count, embedding, idx_embedding,
                 valid_candidate_idx);
-    
-    
     const int fa_need = static_cast<int>(data_graph->getVerticesCount() +
                                          query_graph->getVerticesCount()) + 16;
     if (fa_size < fa_need) {
@@ -461,9 +412,6 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
         embedding[i] = -1;
         if (i != 0) idx_count[i] = 0;
     }
-    
-    
-    
     for (int i = 0; i < max_depth; ++i) {
         if (query_graph->getVertexDegree(order[i]) == 0) {
             idx_count[i] = candidates_count[order[i]];
@@ -483,9 +431,6 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
             if (cur_depth == isolated_localtion ) {
                 counting(query_graph, order, output_limit_num, candidates, candidates_count, idx_count, valid_candidate_idx, embedding_cnt);
                 vec_failing_set[cur_depth].set();
-                
-                
-                
                 if (cur_depth > 0) {
                     if (cur_depth > 0) {
                         vec_failing_set[cur_depth - 1] |= vec_failing_set[cur_depth];
@@ -528,9 +473,6 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
             int flag = generateValidCandidateIndex(cur_depth, idx_embedding, idx_count, valid_candidate_idx, an, an_count, order, candidates_count, candidates, query_graph);
             cur_depth += 1;
             idx[cur_depth] = 0;
-            
-            
-            
             if (component_root[order[cur_depth]]) {
                 idx_count[cur_depth] = candidates_count[order[cur_depth]];
                 for (ui i = 0; i < idx_count[cur_depth]; ++i) {
@@ -555,7 +497,7 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
                 --updated_times[an];
                 int an_idx = reverse_index[an];
                 int t = updated_times[an] - 1;
-                if (t >= 0) 
+                if (t >= 0)
                     idx_count[an_idx] = offline_bsr_trans_uint(bsrs[an][t].base_, bsrs[an][t].states_, bsrs[an][t].size_, (int *) valid_candidate_idx[an_idx]);
             }
 
@@ -566,7 +508,7 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
                 idx_count[reverse_index[an]] = 0;
             }
 
-            if (cur_depth != 0) { 
+            if (cur_depth != 0) {
                 int num = 0;
                 for (int i = 0;i < cur_depth; ++i) {
                     if (vec_failing_set[cur_depth].test(i)) {
@@ -584,10 +526,7 @@ size_t explore(const Graph *data_graph, const Graph *query_graph, ui **candidate
             }
         }
     }
-    
     EXIT:
-    
-    
     releaseBuffer(query_graph->getVerticesCount(), idx, idx_count, embedding, idx_embedding,
                   valid_candidate_idx);
     for (ui i = 0; i < query_graph->getVerticesCount(); ++i) {

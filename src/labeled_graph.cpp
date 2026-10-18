@@ -10,7 +10,6 @@
 #include <vector>
 
 namespace slim {
-
 LabeledGraph::LabeledGraph(
     std::size_t num_vertices,
     const std::vector<std::pair<VertexId, VertexId>>& edges,
@@ -122,6 +121,4 @@ Label LabeledGraph::label(VertexId v) const {
     }
     return labels_[v];
 }
-
 }
-

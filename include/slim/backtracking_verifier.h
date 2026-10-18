@@ -9,7 +9,6 @@
 #include <vector>
 
 namespace slim {
-
 constexpr std::size_t MAX_QUERY_VERTICES = 256;
 
 enum class VerifierBackend { Ive, Lftj, Veq };
@@ -68,5 +67,4 @@ private:
     std::vector<std::uint64_t> candidate_bits_;
     std::unique_ptr<EnumerationEngine> engine_;
 };
-
 }

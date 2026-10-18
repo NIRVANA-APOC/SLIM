@@ -1,15 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
 #pragma once
 
 #include <algorithm>
@@ -79,15 +67,8 @@ public:
         delete[] labels_;
     }
 
-    
-    
-    
-    
-    
     void buildFromArrays(ui vertices_count, ui edges_count, const ui* offsets,
                          const VertexID* neighbors, const LabelID* labels) {
-        
-        
         delete[] offsets_;
         delete[] neighbors_;
         delete[] labels_;
@@ -156,10 +137,6 @@ public:
         count = offsets_[id + 1] - offsets_[id];
         return neighbors_ + offsets_[id];
     }
-
-
-
-
 
     bool checkEdgeExistence(VertexID u, VertexID v) const {
         if (getVertexDegree(u) < getVertexDegree(v)) {

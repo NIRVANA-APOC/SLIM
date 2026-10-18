@@ -11,7 +11,6 @@
 #include <vector>
 
 namespace slim {
-
 struct SpectralCostModel {
     double t_a = 8.6339;
     double t_build = 1.7274;
@@ -87,5 +86,4 @@ private:
     std::vector<VertexId> radix_scratch_;
     FilterStats* stats_ = nullptr;
 };
-
 }

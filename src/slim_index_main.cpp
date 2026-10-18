@@ -9,7 +9,6 @@
 #include <string>
 
 namespace {
-
 struct Options {
     std::string input_path;
     std::string output_path;
@@ -73,8 +72,7 @@ Options parse_options(int argc, char** argv) {
     options.config.validate();
     return options;
 }
-
-} 
+}
 
 int main(int argc, char** argv) {
     try {

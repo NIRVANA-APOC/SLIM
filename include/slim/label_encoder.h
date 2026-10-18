@@ -9,7 +9,6 @@
 #include <vector>
 
 namespace slim {
-
 class LabeledGraph;
 
 class LabelEncoder {
@@ -39,5 +38,4 @@ public:
 private:
     std::vector<Label> alphabet_;
 };
-
 }
