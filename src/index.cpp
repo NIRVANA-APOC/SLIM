@@ -140,14 +140,12 @@ void SlimIndex::save(const std::string& path) const {
     writer.container(signatures_.offsets());
     writer.container(signatures_.values());
     writer.container(dominance_index_.selected_ranks());
-    const std::vector<std::vector<RankLengthEntry>>& rank_indexes =
-        dominance_index_.rank_indexes();
-    writer.pod(static_cast<std::uint64_t>(rank_indexes.size()));
-    for (const std::vector<RankLengthEntry>& entries : rank_indexes) {
-        writer.pod(static_cast<std::uint64_t>(entries.size()));
-        for (const RankLengthEntry& entry : entries) {
-            writer.pod(entry.length);
-            writer.container(entry.pairs);
+    const std::vector<RankLengthEntry>& lengths = dominance_index_.lengths();
+    writer.pod(static_cast<std::uint64_t>(lengths.size()));
+    for (const RankLengthEntry& entry : lengths) {
+        writer.pod(entry.length);
+        for (const std::vector<RankPair>& rank_array : entry.ranks) {
+            writer.container(rank_array);
         }
     }
     writer.pod(static_cast<std::uint64_t>(label_groups_.size()));
@@ -216,32 +214,27 @@ SlimIndex SlimIndex::load(const std::string& path) {
             throw std::runtime_error("corrupt index file: selected ranks are not ordered");
         }
     }
-    const std::uint64_t rank_slots = reader.pod<std::uint64_t>();
-    if (rank_slots != selected_ranks.size()) {
-        throw std::runtime_error("corrupt index file: rank slot count is invalid");
+    const std::uint64_t length_count = reader.pod<std::uint64_t>();
+    if (length_count > static_cast<std::uint64_t>(reader.remaining() / 12)) {
+        throw std::runtime_error("truncated index file");
     }
-    std::vector<std::vector<RankLengthEntry>> rank_indexes(
-        static_cast<std::size_t>(rank_slots));
-    for (std::size_t slot = 0; slot < rank_indexes.size(); ++slot) {
-        const std::uint64_t entry_count = reader.pod<std::uint64_t>();
-        if (entry_count > static_cast<std::uint64_t>(reader.remaining() / 12)) {
-            throw std::runtime_error("truncated index file");
+    std::vector<RankLengthEntry> lengths(static_cast<std::size_t>(length_count));
+    for (std::size_t e = 0; e < lengths.size(); ++e) {
+        RankLengthEntry& entry = lengths[e];
+        entry.length = reader.pod<std::uint32_t>();
+        if (e > 0 && entry.length <= lengths[e - 1].length) {
+            throw std::runtime_error("corrupt index file: length entries are not ordered");
         }
-        std::vector<RankLengthEntry>& entries = rank_indexes[slot];
-        entries.resize(static_cast<std::size_t>(entry_count));
-        for (std::size_t e = 0; e < entries.size(); ++e) {
-            entries[e].length = reader.pod<std::uint32_t>();
-            if (e > 0 && entries[e].length <= entries[e - 1].length) {
-                throw std::runtime_error("corrupt index file: length entries are not ordered");
-            }
-            entries[e].pairs = reader.container<RankPair>();
-            for (std::size_t p = 0; p < entries[e].pairs.size(); ++p) {
-                const RankPair& pair = entries[e].pairs[p];
+        entry.ranks.resize(selected_ranks.size());
+        for (std::vector<RankPair>& rank_array : entry.ranks) {
+            rank_array = reader.container<RankPair>();
+            for (std::size_t p = 0; p < rank_array.size(); ++p) {
+                const RankPair& pair = rank_array[p];
                 if (static_cast<std::uint64_t>(pair.id) >= num_vertices) {
                     throw std::runtime_error("corrupt index file: pair vertex is out of range");
                 }
                 if (p > 0) {
-                    const RankPair& previous = entries[e].pairs[p - 1];
+                    const RankPair& previous = rank_array[p - 1];
                     if (pair.ell > previous.ell ||
                         (pair.ell == previous.ell && pair.id <= previous.id)) {
                         throw std::runtime_error(
@@ -252,7 +245,7 @@ SlimIndex SlimIndex::load(const std::string& path) {
         }
     }
     index.dominance_index_ =
-        DominanceIndex(std::move(selected_ranks), std::move(rank_indexes));
+        DominanceIndex(std::move(selected_ranks), std::move(lengths));
 
     const std::uint64_t group_count = reader.pod<std::uint64_t>();
     if (group_count > static_cast<std::uint64_t>(reader.remaining() / 12)) {

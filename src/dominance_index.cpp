@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -26,12 +25,19 @@ std::uint32_t ell_of_value(double value, double tau) {
     return static_cast<std::uint32_t>(scaled);
 }
 
+bool pair_after(const RankPair& lhs, const RankPair& rhs) {
+    if (lhs.ell != rhs.ell) {
+        return lhs.ell > rhs.ell;
+    }
+    return lhs.id < rhs.id;
+}
+
 }
 
 DominanceIndex::DominanceIndex(std::vector<std::uint32_t> selected_ranks,
-                               std::vector<std::vector<RankLengthEntry>> rank_indexes)
+                               std::vector<RankLengthEntry> lengths)
     : selected_ranks_(std::move(selected_ranks)),
-      rank_indexes_(std::move(rank_indexes)) {
+      lengths_(std::move(lengths)) {
     build_slots();
 }
 
@@ -40,18 +46,10 @@ void DominanceIndex::build_slots() {
     if (selected_ranks_.empty()) {
         return;
     }
-    std::uint32_t max_rank = 0;
-    for (const std::uint32_t rank : selected_ranks_) {
-        if (rank > max_rank) {
-            max_rank = rank;
-        }
-    }
-    rank_slot_.assign(static_cast<std::size_t>(max_rank) + 1, kNoRank);
+    const std::uint32_t largest = selected_ranks_.back();
+    rank_slot_.assign(static_cast<std::size_t>(largest) + 1, kNoRank);
     for (std::size_t slot = 0; slot < selected_ranks_.size(); ++slot) {
-        const std::uint32_t rank = selected_ranks_[slot];
-        if (rank < rank_slot_.size()) {
-            rank_slot_[rank] = static_cast<std::uint32_t>(slot);
-        }
+        rank_slot_[selected_ranks_[slot]] = static_cast<std::uint32_t>(slot);
     }
 }
 
@@ -65,90 +63,70 @@ DominanceIndex DominanceIndex::build(
     ranks.erase(std::remove(ranks.begin(), ranks.end(), 0u), ranks.end());
 
     const std::size_t num_vertices = signatures.num_vertices();
-    std::uint32_t max_dimension = 0;
     std::vector<std::uint32_t> lengths;
     lengths.reserve(num_vertices);
     for (std::size_t i = 0; i < num_vertices; ++i) {
         const std::uint32_t dimension = static_cast<std::uint32_t>(
             signatures.dimension(static_cast<VertexId>(i)));
-        if (dimension > max_dimension) {
-            max_dimension = dimension;
-        }
         if (dimension > 0) {
             lengths.push_back(dimension);
         }
     }
     std::sort(lengths.begin(), lengths.end());
     lengths.erase(std::unique(lengths.begin(), lengths.end()), lengths.end());
-    ranks.erase(
-        std::remove_if(ranks.begin(), ranks.end(),
-                       [max_dimension](std::uint32_t rank) {
-                           return rank > max_dimension;
-                       }),
-        ranks.end());
-
-    std::vector<std::vector<RankLengthEntry>> rank_indexes;
-    rank_indexes.reserve(ranks.size());
-    for (std::size_t slot = 0; slot < ranks.size(); ++slot) {
-        std::vector<RankLengthEntry> entries;
-        entries.reserve(lengths.size());
-        for (const std::uint32_t length : lengths) {
-            RankLengthEntry entry;
-            entry.length = length;
-            entries.push_back(std::move(entry));
-        }
-        rank_indexes.push_back(std::move(entries));
+    if (!ranks.empty()) {
+        const std::uint32_t largest_dimension = lengths.empty() ? 0u : lengths.back();
+        ranks.erase(
+            std::remove_if(ranks.begin(), ranks.end(),
+                           [largest_dimension](std::uint32_t rank) {
+                               return rank > largest_dimension;
+                           }),
+            ranks.end());
     }
 
-    if (!ranks.empty() && !lengths.empty()) {
-        std::unordered_map<std::uint32_t, std::size_t> length_slot;
-        length_slot.reserve(lengths.size() * 2);
-        for (std::size_t i = 0; i < lengths.size(); ++i) {
-            length_slot.emplace(lengths[i], i);
+    std::vector<RankLengthEntry> entries;
+    entries.reserve(lengths.size());
+    for (const std::uint32_t length : lengths) {
+        RankLengthEntry entry;
+        entry.length = length;
+        entry.ranks.resize(ranks.size());
+        entries.push_back(std::move(entry));
+    }
+
+    for (std::size_t i = 0; i < num_vertices; ++i) {
+        const VertexId vertex = static_cast<VertexId>(i);
+        const std::uint32_t dimension =
+            static_cast<std::uint32_t>(signatures.dimension(vertex));
+        if (dimension == 0) {
+            continue;
         }
-        for (std::size_t i = 0; i < num_vertices; ++i) {
-            const VertexId vertex = static_cast<VertexId>(i);
-            const std::uint32_t dimension =
-                static_cast<std::uint32_t>(signatures.dimension(vertex));
-            if (dimension == 0) {
+        const auto entry_it = std::lower_bound(
+            entries.begin(), entries.end(), dimension,
+            [](const RankLengthEntry& entry, std::uint32_t value) {
+                return entry.length < value;
+            });
+        if (entry_it == entries.end() || entry_it->length != dimension) {
+            continue;
+        }
+        for (std::size_t slot = 0; slot < ranks.size(); ++slot) {
+            const std::uint32_t rank = ranks[slot];
+            if (rank > dimension) {
                 continue;
             }
-            const auto length_it = length_slot.find(dimension);
-            if (length_it == length_slot.end()) {
-                continue;
-            }
-            const std::size_t entry_index = length_it->second;
-            for (std::size_t slot = 0; slot < ranks.size(); ++slot) {
-                const std::uint32_t rank = ranks[slot];
-                if (rank > dimension) {
-                    continue;
-                }
-                RankPair pair;
-                pair.ell = ell_of_value(
-                    signatures.r_j(vertex, rank), tau);
-                pair.id = vertex;
-                rank_indexes[slot][entry_index].pairs.push_back(pair);
-            }
+            entry_it->ranks[slot].push_back(
+                {ell_of_value(signatures.r_j(vertex, rank), tau), vertex});
         }
     }
 
-    for (std::vector<RankLengthEntry>& entries : rank_indexes) {
-        for (RankLengthEntry& entry : entries) {
-            std::sort(entry.pairs.begin(), entry.pairs.end(),
-                      [](const RankPair& a, const RankPair& b) {
-                          if (a.ell != b.ell) {
-                              return a.ell > b.ell;
-                          }
-                          return a.id < b.id;
-                      });
+    for (RankLengthEntry& entry : entries) {
+        for (std::vector<RankPair>& rank_array : entry.ranks) {
+            std::sort(rank_array.begin(), rank_array.end(), pair_after);
         }
     }
-    return DominanceIndex(std::move(ranks), std::move(rank_indexes));
+    return DominanceIndex(std::move(ranks), std::move(entries));
 }
 
-void DominanceIndex::locate(std::uint32_t rank,
-                            std::uint32_t m,
-                            std::uint32_t ell,
+void DominanceIndex::locate(std::uint32_t rank, std::uint32_t m, std::uint32_t ell,
                             RankLookup& out) const {
     out.rank = rank;
     out.ell_u = ell;
@@ -156,22 +134,22 @@ void DominanceIndex::locate(std::uint32_t rank,
     out.s_j = 0;
     out.lookup_steps = 0.0;
     out.ranges.clear();
-    const std::uint32_t slot = rank_slot(rank);
-    if (slot == kNoRank || slot >= rank_indexes_.size()) {
+    if (rank == 0 || m == 0 || lengths_.empty() || rank_slot_.empty() ||
+        rank >= rank_slot_.size()) {
         return;
     }
-    const std::vector<RankLengthEntry>& entries = rank_indexes_[slot];
-    if (entries.empty()) {
+    const std::uint32_t slot = rank_slot_[rank];
+    if (slot == kNoRank) {
         return;
     }
     const auto first = std::lower_bound(
-        entries.begin(), entries.end(), m,
-        [](const RankLengthEntry& entry, std::uint32_t length) {
-            return entry.length < length;
+        lengths_.begin(), lengths_.end(), m,
+        [](const RankLengthEntry& entry, std::uint32_t value) {
+            return entry.length < value;
         });
-    out.lookup_steps = std::log2(static_cast<double>(entries.size()) + 1.0);
-    for (auto it = first; it != entries.end(); ++it) {
-        const std::vector<RankPair>& pairs = it->pairs;
+    out.lookup_steps = std::log2(static_cast<double>(lengths_.size()) + 1.0);
+    for (auto it = first; it != lengths_.end(); ++it) {
+        const std::vector<RankPair>& pairs = it->ranks[slot];
         const std::size_t size = pairs.size();
         ++out.K_m;
         out.lookup_steps += std::log2(static_cast<double>(size) + 1.0);

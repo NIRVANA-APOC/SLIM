@@ -13,14 +13,14 @@ struct RankPair {
     VertexId id = 0;
 };
 
-struct RankLengthEntry {
-    std::uint32_t length = 0;
-    std::vector<RankPair> pairs;
-};
-
 struct RankRange {
     const RankPair* pairs = nullptr;
     std::uint32_t count = 0;
+};
+
+struct RankLengthEntry {
+    std::uint32_t length = 0;
+    std::vector<std::vector<RankPair>> ranks;
 };
 
 struct RankLookup {
@@ -37,7 +37,7 @@ public:
     DominanceIndex() = default;
 
     DominanceIndex(std::vector<std::uint32_t> selected_ranks,
-                   std::vector<std::vector<RankLengthEntry>> rank_indexes);
+                   std::vector<RankLengthEntry> lengths);
 
     static DominanceIndex build(const SpectralSignatureStore& signatures,
                                 double tau,
@@ -50,9 +50,7 @@ public:
 
     const std::vector<std::uint32_t>& selected_ranks() const { return selected_ranks_; }
 
-    const std::vector<std::vector<RankLengthEntry>>& rank_indexes() const {
-        return rank_indexes_;
-    }
+    const std::vector<RankLengthEntry>& lengths() const { return lengths_; }
 
     std::uint32_t rank_slot(std::uint32_t rank) const {
         return rank < rank_slot_.size() ? rank_slot_[rank] : kNoRank;
@@ -64,7 +62,7 @@ private:
     void build_slots();
 
     std::vector<std::uint32_t> selected_ranks_;
-    std::vector<std::vector<RankLengthEntry>> rank_indexes_;
+    std::vector<RankLengthEntry> lengths_;
     std::vector<std::uint32_t> rank_slot_;
 };
 
